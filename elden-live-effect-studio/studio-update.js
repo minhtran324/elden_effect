@@ -12,7 +12,7 @@ export const uploadedStickerUrl = /^\/uploads\/decor\/decor_[\w-]+_\d{10,}\.(png
 const JOURNAL = 'transaction.json';
 
 const appFiles = new Set([
-  'server.js', 'studio-update.js',
+  'server.js', 'studio-update.js', 'Mo_Bang_Am_Thanh.vbs', 'Tao_Shortcut_Desktop.vbs',
   'public/admin.html', 'public/editor.html', 'public/index.html',
   'public/jar-studio.html', 'public/jar.html', 'public/overlay.html',
   'public/jar-geometry.js', 'public/jar-glass-effects.js',

@@ -6,6 +6,7 @@
   <title>Elden Media Studio</title>
   <link rel="icon" href="/brand/elden-media.png" type="image/png">
   <link rel="stylesheet" href="/studio-ui.css">
+  <script src="/builtin/shortcuts/desktop-shortcuts.js" defer></script>
 </head>
 <body data-studio-page="home">
   <header class="studio-header">
@@ -20,6 +21,11 @@
         <h1 id="homeHeading">Phòng điều khiển LIVE</h1>
         <p>Tạo video hiệu ứng, gán quà TikTok và thiết kế hũ quà dùng trong OBS.</p>
         <a class="btn studio-primary" href="/admin.html?view=rules">Mở bảng điều khiển</a>
+        <div class="desktop-shortcuts" data-desktop-shortcuts role="group" aria-label="Shortcut Desktop">
+          <button class="btn btn-sm" type="button" data-shortcut-kind="studio">Tạo shortcut Studio</button>
+          <button class="btn btn-sm" type="button" data-shortcut-kind="soundboard">Tạo shortcut Sound Effect</button>
+          <p role="status"></p>
+        </div>
       </div>
       <img src="/brand/elden-media.png" alt="Logo Elden Media">
     </section>

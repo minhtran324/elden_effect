@@ -25,10 +25,14 @@ const io = new Server(httpServer, {
   cors: { origin: '*' }
 });
 
-const PORT = process.env.PORT || 3000;
+const launcherArg = process.argv.indexOf('--soundboard');
+const launcherPort = launcherArg >= 0 ? Number(process.argv[launcherArg + 1]) : 0;
+const PORT = Number.isInteger(launcherPort) && launcherPort > 0 && launcherPort <= 65535 ? launcherPort : (process.env.PORT || 3000);
 const RULES_FILE = path.join(__dirname, 'rules.json');
 const JAR_CONFIG_FILE = path.join(__dirname, 'jar_config.json');
 const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads', 'videos');
+const SOUND_DIR = path.join(__dirname, 'public', 'uploads', 'audio');
+const SOUND_LIBRARY_FILE = path.join(__dirname, 'soundboard.json');
 const RENDER_DIR = path.join(UPLOADS_DIR, '.renders');
 const DECOR_DIR = path.join(__dirname, 'public', 'uploads', 'decor');
 const STICKERS_FILE = path.join(__dirname, 'jar_stickers.json');
@@ -161,7 +165,7 @@ const FISHBOWL_SKIN = {
   jarAspect: 'square'
 };
 
-const JAR_GIFT_ACTIONS = new Set(['shake', 'crack', 'flip', 'burst', 'assemble', 'clear_shards', 'clear', 'reset']);
+const JAR_GIFT_ACTIONS = new Set(['shake', 'crack', 'flip', 'recall', 'burst', 'assemble', 'clear_shards', 'clear', 'reset']);
 const JAR_ACTIONS = new Set([...JAR_GIFT_ACTIONS, 'remove_gift_type']);
 const DEFAULT_JAR_CONFIG = {
   enabled: true,
@@ -183,7 +187,7 @@ const DEFAULT_JAR_CONFIG = {
   dropOrigin: 'top', // 'top' (trên cùng) | 'middle' (giữa màn hình / ngang streamer) | 'mouth' (ngay miệng hũ)
   dropMode: 'straight', // 'straight' (rơi thẳng lần lượt từng quả xuống) | 'shower' (cơn mưa tản nhẹ)
   dropSpread: 0.2, // độ tản rộng khi rơi (0.05 - 1.0)
-  fallSpeed: 1.0, // tốc độ rơi (0.5 - 2.0)
+  fallSpeed: 1.0, // tốc độ rơi (0.1 - 2.5)
   gravity: 1.0, // trọng lực vật lý (0.5 - 2.0)
   // RUNG LẮC THEO MỐC KIM CƯƠNG
   shakeThreshold: 50, // Chỉ rung lắc hũ khi quà từ số xu này trở lên
@@ -193,6 +197,7 @@ const DEFAULT_JAR_CONFIG = {
   giftCapacity: 300, // Số lượng quà tối đa lưu trên màn hình
   giftCapacityUnlimited: false,
   giftActions: {},
+  giftSizeOverrides: {},
   // KÍCH THƯỚC QUÀ TẶNG (TOÀN BỘ & TỪNG LOẠI)
   giftScaleGlobal: 1.0, // Tỉ lệ phóng to/thu nhỏ chung cho toàn bộ quà (0.5 - 1.6)
   giftSizeSmall: 15, // Quà nhỏ (1-9 xu: Hoa hồng, Thả tim, TikTok...)
@@ -235,7 +240,7 @@ function saveJarConfig(cfg) {
 
 let jarConfig = loadJarConfig();
 
-function writeJarLibraryJson(file, value) {
+function writeLocalJson(file, value) {
   const pending = `${file}.${randomUUID()}.tmp`;
   try {
     fs.writeFileSync(pending, JSON.stringify(value, null, 2), 'utf8');
@@ -247,7 +252,7 @@ function writeJarLibraryJson(file, value) {
 }
 
 function saveJarStickers(stickers) {
-  writeJarLibraryJson(STICKERS_FILE, stickers);
+  writeLocalJson(STICKERS_FILE, stickers);
 }
 
 function loadJarStickers() {
@@ -307,7 +312,7 @@ function importBundledJarLibrary(localStickers) {
   if (newStickers.length) saveJarStickers([...newStickers, ...localStickers]);
 
   // Record shared entries so a local deletion stays deleted on the next startup.
-  writeJarLibraryJson(JAR_LIBRARY_IMPORTS, {
+  writeLocalJson(JAR_LIBRARY_IMPORTS, {
     templates: [...seenTemplates, ...templates.map(template => template.id)],
     stickers: [...seenStickers, ...stickers.map(sticker => sticker.url)]
   });
@@ -443,6 +448,146 @@ app.get('/uploads/decor/:file', (req, res, next) => {
 // Endpoint kiểm tra máy chủ còn sống (Watchdog Ping cho OBS Browser Source tự động kết nối lại)
 app.get('/api/ping', (req, res) => {
   res.json({ ok: true, timestamp: Date.now() });
+});
+
+app.post('/api/desktop-shortcuts', (req, res) => {
+  const host = req.get('host') || '';
+  const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host);
+  const localSocket = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  if (!localHost || !localSocket || req.get('origin') !== 'http://' + host) {
+    return res.status(403).json({ success: false, error: 'Mở bảng điều khiển qua localhost trên máy Windows để tạo shortcut.' });
+  }
+  const { kind } = req.body || {};
+  if (!['studio', 'soundboard'].includes(kind)) {
+    return res.status(400).json({ success: false, error: 'Chọn shortcut Studio hoặc Sound Effect.' });
+  }
+  if (process.platform !== 'win32') {
+    return res.status(501).json({ success: false, error: 'Tạo shortcut Desktop khả dụng trên Windows.' });
+  }
+  const launcher = path.join(__dirname, 'public', 'builtin', 'shortcuts', 'Tao_Shortcut_Desktop.js');
+  const scriptHost = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cscript.exe');
+  execFile(scriptHost, ['//nologo', '//E:JScript', launcher, 'create', kind, String(req.socket.localPort)], {
+    cwd: __dirname, windowsHide: true, timeout: 8_000
+  }, (error, stdout) => {
+    if (!error) return res.json({ success: true });
+    if (stdout?.includes('Shortcut name is already in use')) {
+      return res.status(409).json({ success: false, error: 'Desktop có shortcut trùng tên. Hãy đổi tên shortcut cũ rồi thử lại.' });
+    }
+    console.error('Lỗi tạo shortcut Desktop:', error.message);
+    res.status(500).json({ success: false, error: 'Windows chưa tạo được shortcut. Hãy thử lại.' });
+  });
+});
+
+const soundFormats = new Map([
+  ['.mp3', 'mp3'], ['.wav', 'wav'], ['.ogg', 'ogg'], ['.opus', 'ogg'],
+  ['.flac', 'flac'], ['.m4a', 'mov'], ['.aac', 'aac'], ['.webm', 'matroska']
+]);
+const soundStaging = path.join(SOUND_DIR, '.pending');
+const receiveSound = multer({ dest: soundStaging, limits: { fileSize: 25 * 1024 * 1024, fields: 1 } }).single('audio');
+
+function readSounds() {
+  if (!fs.existsSync(SOUND_LIBRARY_FILE)) return [];
+  const entries = JSON.parse(fs.readFileSync(SOUND_LIBRARY_FILE, 'utf8'));
+  if (!Array.isArray(entries)) throw new Error('Thư viện âm thanh không hợp lệ.');
+  return entries;
+}
+
+function saveSounds(entries) {
+  writeLocalJson(SOUND_LIBRARY_FILE, entries);
+  io.emit('sounds_updated');
+}
+
+function deleteSoundFile(file) {
+  try { fs.rmSync(file, { force: true }); } catch (error) {
+    console.warn('Không dọn được tệp âm thanh:', error.message);
+  }
+}
+
+app.get('/api/sounds', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json({ success: true, sounds: readSounds() });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Không đọc được thư viện âm thanh.' });
+  }
+});
+
+app.post('/api/sounds', (req, res) => receiveSound(req, res, async error => {
+  if (error) {
+    const tooLarge = error.code === 'LIMIT_FILE_SIZE';
+    return res.status(tooLarge ? 413 : 400).json({ success: false, error: tooLarge ? 'Tệp âm thanh vượt quá 25 MB.' : 'Không tải được tệp lên.' });
+  }
+  if (!req.file) return res.status(400).json({ success: false, error: 'Hãy chọn một tệp âm thanh.' });
+  const id = randomUUID();
+  const encoded = path.join(soundStaging, id + '.mp3');
+  const output = path.join(SOUND_DIR, id + '.mp3');
+  const extension = path.extname(req.file.originalname).toLowerCase();
+  const format = soundFormats.get(extension);
+  try {
+    if (!format) return res.status(400).json({ success: false, error: 'Hãy chọn tệp MP3, WAV, OGG, OPUS, FLAC, M4A, AAC hoặc WebM.' });
+    try {
+      await executeFFmpeg(ffmpegPath, [
+        '-nostdin', '-loglevel', 'error', '-xerror', '-protocol_whitelist', 'file,pipe',
+        '-f', format, '-i', req.file.path, '-map', '0:a:0', '-map_metadata', '-1',
+        '-vn', '-c:a', 'libmp3lame', '-q:a', '4', '-abort_on', 'empty_output', encoded
+      ], { windowsHide: true, timeout: 60_000 });
+    } catch {
+      return res.status(422).json({ success: false, error: 'Không đọc được âm thanh từ tệp đã chọn.' });
+    }
+
+    const name = String(req.body?.name || path.basename(req.file.originalname, path.extname(req.file.originalname))).trim().slice(0, 80) || 'Âm thanh';
+    const sound = { id, name, volume: 1 };
+    const entries = readSounds();
+    fs.renameSync(encoded, output);
+    try {
+      saveSounds([...entries, sound]);
+    } catch (error) {
+      deleteSoundFile(output);
+      throw error;
+    }
+    res.status(201).json({ success: true, sound });
+  } catch (error) {
+    console.error('Lỗi lưu hiệu ứng âm thanh:', error.message);
+    res.status(500).json({ success: false, error: 'Không lưu được hiệu ứng âm thanh.' });
+  } finally {
+    deleteSoundFile(req.file.path);
+    deleteSoundFile(encoded);
+  }
+}));
+
+app.patch('/api/sounds/:id', (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 80) : '';
+  const volume = req.body?.volume;
+  if (!name || !Number.isFinite(volume) || volume < 0 || volume > 1) {
+    return res.status(400).json({ success: false, error: 'Nhập tên và đặt âm lượng từ 0 đến 100%.' });
+  }
+  try {
+    const entries = readSounds();
+    const entry = entries.find(sound => sound.id === req.params.id);
+    if (!entry) return res.status(404).json({ success: false, error: 'Âm thanh này đã được xóa.' });
+    Object.assign(entry, { name, volume });
+    saveSounds(entries);
+    res.json({ success: true, sound: entry });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Không lưu được thay đổi.' });
+  }
+});
+
+app.delete('/api/sounds/:id', (req, res) => {
+  const { id } = req.params;
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+    return res.status(400).json({ success: false, error: 'Mã âm thanh không hợp lệ.' });
+  }
+  try {
+    const entries = readSounds();
+    const remaining = entries.filter(sound => sound.id !== id);
+    if (entries.length === remaining.length) return res.status(404).json({ success: false, error: 'Âm thanh này đã được xóa.' });
+    saveSounds(remaining);
+    deleteSoundFile(path.join(SOUND_DIR, id + '.mp3'));
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Không xóa được hiệu ứng âm thanh.' });
+  }
 });
 
 // Trạng thái hệ thống
@@ -1762,6 +1907,9 @@ app.post('/api/jar/config', (req, res, next) => {
     if (Object.hasOwn(patch, 'flipSpeed') && (!Number.isFinite(patch.flipSpeed) || patch.flipSpeed < 0.5 || patch.flipSpeed > 2)) {
       throw new Error('Tốc độ lật hũ phải từ 0,5× đến 2,0×');
     }
+    if (Object.hasOwn(patch, 'fallSpeed') && (!Number.isFinite(patch.fallSpeed) || patch.fallSpeed < 0.1 || patch.fallSpeed > 2.5)) {
+      throw new Error('Tốc độ rơi quà phải từ 0,1× đến 2,5×');
+    }
     if (front || rear) {
       const rearPath = rear?.path || findStoredJarArtwork(patch.customJarImage ?? jarConfig.customJarImage);
       if (front && !rearPath) throw new Error('Hãy nhập ảnh mặt sau PNG hoặc WebP trước.');
@@ -1779,6 +1927,21 @@ app.post('/api/jar/config', (req, res, next) => {
     return res.status(500).json({ success: false, error: 'Không lưu được cài đặt hũ' });
   }
   addLog('info', 'Đã lưu cài đặt Hũ Quà Rơi Vật Lý');
+  res.json({ success: true, config: jarConfig });
+});
+
+app.post('/api/jar/gift-size', (req, res) => {
+  const { giftKey, giftName, radius } = req.body || {};
+  const name = typeof giftName === 'string' ? giftName.trim().slice(0, 160) : '';
+  if (!isGiftKey(giftKey) || (radius !== null && (!name || !Number.isInteger(radius) || radius < 5 || radius > 90))) {
+    return res.status(400).json({ success: false, error: 'Chọn quà và nhập bán kính từ 5 đến 90 px.' });
+  }
+  const giftSizeOverrides = { ...jarConfig.giftSizeOverrides };
+  if (radius === null) delete giftSizeOverrides[giftKey];
+  else giftSizeOverrides[giftKey] = { name, radius };
+  if (!saveAndPublishJarConfig({ ...jarConfig, giftSizeOverrides })) {
+    return res.status(500).json({ success: false, error: 'Không lưu được kích thước quà.' });
+  }
   res.json({ success: true, config: jarConfig });
 });
 
@@ -2316,7 +2479,7 @@ httpServer.on('error', (err) => {
     console.log(`👉 Đang tự động mở trang Quản trị trên trình duyệt...`);
     console.log(`====================================================\n`);
     try {
-      if (process.platform === 'win32') {
+      if (process.platform === 'win32' && !process.argv.includes('--soundboard')) {
         execSync(`cmd /c start http://localhost:${PORT}/admin.html`);
       }
     } catch (_) {}
@@ -2345,7 +2508,7 @@ httpServer.listen(PORT, () => {
   // Định kỳ mỗi 10 giây kiểm tra xem Idol đã bật live chưa nếu đang ở chế độ autoConnect
   setInterval(checkAndAutoConnectTikTok, 10000);
 
-  if (process.argv.includes('--open') || process.env.AUTO_OPEN === '1') {
+  if (!process.argv.includes('--soundboard') && (process.argv.includes('--open') || process.env.AUTO_OPEN === '1')) {
     try {
       if (process.platform === 'win32') {
         execSync(`cmd /c start http://localhost:${PORT}/admin.html`);

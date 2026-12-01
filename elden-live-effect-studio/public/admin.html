@@ -551,45 +551,6 @@
       height: 3px;
       background: linear-gradient(90deg, #f59e0b, #fbbf24, #ef4444);
     }
-    .jar-style-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .jar-style-card {
-      background: #090f1d;
-      border: 2px solid #1e293b;
-      border-radius: 10px;
-      padding: 12px 10px;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .jar-style-card:hover {
-      border-color: #f59e0b;
-      background: #131d33;
-      transform: translateY(-2px);
-    }
-    .jar-style-card.active {
-      border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.15);
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
-    }
-    .jar-style-icon {
-      font-size: 2.2rem;
-      margin-bottom: 4px;
-    }
-    .jar-style-name {
-      font-weight: 700;
-      font-size: 0.86rem;
-      color: #f8fafc;
-    }
-    .jar-style-desc {
-      font-size: 0.72rem;
-      color: #94a3b8;
-      margin-top: 2px;
-    }
 
     .jar-action-btn-grid {
       display: grid;
@@ -639,22 +600,6 @@
       color: #0f172a;
       box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
     }
-    .decor-thumb {
-      width: 72px;
-      height: 72px;
-      border-radius: 8px;
-      border: 2px solid #253957;
-      background: #090f1d;
-      padding: 4px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s;
-    }
-    .decor-thumb:hover { border-color: #f59e0b; transform: scale(1.05); }
-    .decor-thumb.active { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245, 158, 11, 0.5); }
-    .decor-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
   
     /* APP NAVIGATION BAR (MODULE SWITCHER) */
     .app-nav-bar {
@@ -755,6 +700,7 @@
     .jar-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     #jarSection .jar-action-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; min-height: 66px; border: 1px solid var(--jar-line); background: var(--jar-surface); border-radius: 8px; padding: 10px 12px; color: #edf4ff; }
     #jarSection .jar-action-btn:not(:disabled):hover { background: #203048; transform: none; border-color: #506179; }
+    #jarSection .jar-action-btn[aria-pressed=true] { background: #263c45; border-color: #668781; }
     #jarSection .jar-action-btn strong, #jarSection .jar-action-btn span { display: block; line-height: 1.35; }
     #jarSection .jar-action-btn strong { font-size: .87rem; }
     #jarSection .jar-action-btn span { font-size: .75rem; font-weight: 400; margin-top: 4px; color: var(--jar-muted); }
@@ -769,6 +715,21 @@
     .jar-flip-setting p { margin: 0; color: var(--jar-muted); font-size: .76rem; }
     .jar-test { padding-top: 16px; margin-top: 18px; border-top: 1px solid var(--jar-line); }
     .jar-test p { margin: -4px 0 10px; color: var(--jar-muted); font-size: .8rem; }
+    .jar-setting-grid, .jar-choice-grid { display: grid; gap: 8px; }
+    .jar-setting-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+    .jar-tier-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 228px), 1fr)); }
+    .jar-choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); }
+    .jar-setting { display: grid; min-width: 0; gap: 8px; padding: 10px 12px; border: 1px solid var(--jar-line); border-radius: 8px; background: var(--jar-surface); }
+    .jar-setting > span, .jar-setting-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .jar-setting-heading { flex-wrap: wrap; margin-bottom: 10px; }
+    #jarSection .jar-setting-heading h2 { margin: 0; }
+    .jar-setting strong { font-size: .87rem; }
+    .jar-setting output { color: var(--jar-mint); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .jar-setting small { color: var(--jar-muted); font-size: .76rem; }
+    .jar-setting input[type=range] { width: 100%; min-height: 24px; margin: 0; accent-color: var(--jar-mint); }
+    .jar-section-gap { margin-top: 10px; }
+    #jarGiftSizeFeedback { margin: 0; }
+    #jarGiftSizeFeedback:empty { display: none; }
     .jar-test-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .jar-gift-form { display: grid; grid-template-columns: minmax(130px, 1.35fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
     #jarTestForm { grid-template-columns: minmax(130px, 1fr) 88px auto; }
@@ -778,8 +739,7 @@
     #jarGiftActionList { margin-top: 10px; }
     #jarGiftActionFeedback { margin-top: 8px; }
     #jarPreviewCondition { margin-top: 8px; font-size: .78rem; color: var(--jar-muted); }
-    .jar-guide, .jar-feedback { color: var(--jar-muted); font-size: .8rem; margin: 12px 0 0; }
-    .jar-guide { display: inline-block; text-underline-offset: .2em; }
+    .jar-feedback { font-size: .8rem; margin: 12px 0 0; }
     .jar-feedback { min-height: 1.1em; color: var(--jar-mint); }
     .jar-feedback[data-error=true] { color: #ffc1bb; }
     .jar-preview { border: 1px solid var(--jar-line); border-radius: 12px; padding: 12px; background: #111c2e; }
@@ -829,6 +789,9 @@
   <script src="/gifts-data.js?v=20261115_clean"></script>
   <link rel="icon" href="/brand/elden-media.png" type="image/png">
   <link rel="stylesheet" href="/studio-ui.css">
+  <link rel="stylesheet" href="/builtin/sounds/sounds.css">
+  <script src="/builtin/sounds/sounds.js" defer></script>
+  <script src="/builtin/shortcuts/desktop-shortcuts.js" defer></script>
 </head>
 <body data-studio-page="admin" data-view="rules">
 
@@ -852,6 +815,7 @@
           <button class="app-nav-tab" id="navBtnJar" onclick="switchMainView('jar')">Hũ quà trực tiếp</button>
           <button class="app-nav-tab" id="navBtnSim" onclick="switchMainView('sim')">Giả lập quà</button>
           <button class="app-nav-tab" id="navBtnMedia" onclick="switchMainView('media')">Kho video</button>
+          <button class="app-nav-tab" id="navBtnSounds" onclick="switchMainView('sounds')">Âm thanh</button>
           <button class="app-nav-tab" id="navBtnLogs" onclick="switchMainView('logs')">Nhật ký</button>
         </div>
         <div class="app-nav-actions">
@@ -867,6 +831,11 @@
           <button class="btn btn-sm" onclick="copyObsUrl()">Sao chép nguồn video</button>
           <a class="btn btn-sm" href="/overlay.html" target="_blank" rel="noopener">Mở nguồn video</a>
         </div>
+      </div>
+      <div class="desktop-shortcuts" data-desktop-shortcuts role="group" aria-label="Shortcut Desktop">
+        <button class="btn btn-sm" type="button" data-shortcut-kind="studio">Tạo shortcut Studio</button>
+        <button class="btn btn-sm" type="button" data-shortcut-kind="soundboard">Tạo shortcut Sound Effect</button>
+        <p role="status"></p>
       </div>
 
   <!-- MAIN RESPONSIVE CONTAINER -->
@@ -906,7 +875,7 @@
             <label title="Ẩn hoặc hiện hũ. Quà được giữ trong phiên Studio."><input type="checkbox" id="jarMasterEnabled" checked onchange="toggleJarMasterEnabled(this.checked)"> Bật hũ</label>
             <button class="btn btn-sm" onclick="copyJarObsUrl()">Sao chép link OBS</button>
             <a href="/jar.html" target="_blank" rel="noopener" class="btn btn-sm">Mở nguồn OBS</a>
-            <a href="/jar-studio.html" target="_blank" rel="noopener" class="btn btn-sm jar-primary">Chỉnh mẫu trong Studio</a>
+            <a href="/jar-studio.html" target="_blank" rel="noopener" class="btn btn-sm jar-primary">Mở Jar Studio</a>
           </div>
         </div>
         <div class="jar-workspace">
@@ -915,7 +884,6 @@
               <button class="jar-tab-btn active" id="tabBtnJarActions" aria-pressed="true" onclick="switchJarTab('actions')">Điều khiển</button>
               <button class="jar-tab-btn" id="tabBtnJarPosition" aria-pressed="false" onclick="switchJarTab('position')">Vị trí &amp; cách rơi</button>
               <button class="jar-tab-btn" id="tabBtnJarSizes" aria-pressed="false" onclick="switchJarTab('sizes')">Kích cỡ quà</button>
-              <button class="jar-tab-btn" id="tabBtnJarStyles" aria-pressed="false" onclick="switchJarTab('styles')">Mẫu &amp; trang trí</button>
               <button class="jar-tab-btn" id="tabBtnJarSettings" aria-pressed="false" onclick="switchJarTab('settings')">Mục tiêu &amp; âm thanh</button>
             </nav>
             <div id="jarTabActions">
@@ -924,6 +892,7 @@
                 <button class="jar-action-btn" onclick="triggerJarAction('shake')"><strong>Rung hũ</strong><span>Làm quà trong hũ nảy lên</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('crack')"><strong>Làm nứt</strong><span>Tăng một mức nứt kính</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('flip')"><strong>Lật đổ</strong><span>Nâng lên giữa màn hình rồi đổ quà</span></button>
+                <button class="jar-action-btn" onclick="triggerJarAction('recall')"><strong>Hút quà lớn</strong><span>Lật hũ để hút tối đa 3 quà giá trị nhất bên ngoài</span></button>
                 <button class="jar-action-btn jar-action-burst" onclick="triggerJarAction('burst')"><strong>Làm vỡ hũ</strong><span>Tung quà và giữ lại mảnh vỡ</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('assemble')"><strong>Ráp hũ mới</strong><span>Gom mảnh vỡ để ráp lại hũ</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('clear_shards')"><strong>Dọn mảnh vỡ</strong><span>Chỉ dọn các mảnh kính</span></button>
@@ -975,472 +944,124 @@
               </section>
             </div>
 
-        <!-- TAB 2: VỊ TRÍ HŨ & CHẾ ĐỘ RƠI QUÀ -->
-        <div id="jarTabPosition" style="display: none;">
-          <div style="font-size: 0.8rem; font-weight: 700; color: #fbbf24; text-transform: uppercase; margin-bottom: 6px;">
-            📍 1. Vị Trí Nhanh Của Hũ Trong Khung Hình (1-Click Presets):
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-            <button class="btn btn-sm" onclick="setJarPositionPreset(50, 82, 1.0)">📍 Dưới Chính Giữa (Chuẩn Streamer)</button>
-            <button class="btn btn-sm" onclick="setJarPositionPreset(80, 82, 0.95)">📍 Dưới Góc Phải (Bên Cạnh Idol)</button>
-            <button class="btn btn-sm" onclick="setJarPositionPreset(20, 82, 0.95)">📍 Dưới Góc Trái</button>
-            <button class="btn btn-sm" onclick="setJarPositionPreset(50, 55, 1.05)">📍 Giữa Màn Hình (Tâm Điểm)</button>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: #090f1d; padding: 14px; border-radius: 8px; border: 1px solid #1e293b; margin-bottom: 16px;">
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">↔️ Vị Trí Ngang (Trái - Phải): <b id="labelJarPosX" style="color: #38bdf8;">50%</b></span>
-              <input type="range" id="jarPosXSlider" min="10" max="90" step="1" value="50" style="width: 100%; margin-top: 6px;" oninput="updateJarPosField('jarPosX', this.value)">
-            </div>
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">↕️ Vị Trí Dọc (Trên - Dưới): <b id="labelJarPosY" style="color: #38bdf8;">82%</b></span>
-              <input type="range" id="jarPosYSlider" min="20" max="95" step="1" value="82" style="width: 100%; margin-top: 6px;" oninput="updateJarPosField('jarPosY', this.value)">
-            </div>
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">🔍 Kích Thước Hũ (Scale): <b id="labelJarScale" style="color: #fbbf24;">100%</b></span>
-              <input type="range" id="jarScaleSlider" min="0.15" max="1.4" step="0.05" value="1.0" aria-label="Kích thước hũ" style="width: 100%; margin-top: 6px;" oninput="updateJarPosField('jarScale', this.value)">
-            </div>
-          </div>
-
-          <!-- CHẾ ĐỘ RƠI QUÀ (DROP MODE) -->
-          <div style="font-size: 0.8rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px;">
-            ⬇️ 2. Chế Độ Rơi Quà (Drop Mode):
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 14px;">
-            <div class="jar-style-card active" id="dropModeStraight" onclick="setDropMode('straight')">
-              <div style="font-size: 1.8rem; margin-bottom: 4px;">⬇️</div>
-              <div style="font-weight: 700; font-size: 0.88rem; color: #fff;">Rơi Thẳng Lần Lượt (Khuyên Dùng)</div>
-              <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Rơi tuần tự từng món quà thẳng trục vào miệng hũ, không tung toé văng ngang</div>
-            </div>
-            <div class="jar-style-card" id="dropModeShower" onclick="setDropMode('shower')">
-              <div style="font-size: 1.8rem; margin-bottom: 4px;">🌧️</div>
-              <div style="font-weight: 700; font-size: 0.88rem; color: #fff;">Mưa Quà Tản Nhẹ</div>
-              <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Mưa quà rơi tản nhẹ theo chiều rộng miệng hũ</div>
-            </div>
-          </div>
-
-          <!-- TỐC ĐỘ RƠI & TRỌNG LỰC -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: #090f1d; padding: 14px; border-radius: 8px; border: 1px solid #1e293b; margin-bottom: 16px;">
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">⚡ Tốc Độ Rơi Quà: <b id="labelFallSpeed" style="color: #fbbf24;">1.0x</b></span>
-              <input type="range" id="jarFallSpeedSlider" min="0.5" max="2.5" step="0.1" value="1.0" style="width: 100%; margin-top: 6px;" oninput="updateFallSpeed(this.value)">
-            </div>
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">🌍 Trọng Lực Rơi (Gravity): <b id="labelGravity" style="color: #38bdf8;">1.0</b></span>
-              <input type="range" id="jarGravitySlider" min="0.5" max="2.0" step="0.1" value="1.0" style="width: 100%; margin-top: 6px;" oninput="updateGravity(this.value)">
-            </div>
-          </div>
-
-          <div style="font-size: 0.8rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; margin-bottom: 6px;">
-            🌧️ 3. Điểm Xuất Phát Rơi Quà (Drop Origin):
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px;">
-            <div class="jar-style-card active" id="dropOriginTop" onclick="setDropOrigin('top')">
-              <div style="font-size: 1.8rem; margin-bottom: 4px;">☁️</div>
-              <div style="font-weight: 700; font-size: 0.85rem; color: #fff;">Từ Trên Cùng Màn Hình</div>
-              <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Rơi mưa quà từ đỉnh cao nhất xuống</div>
-            </div>
-            <div class="jar-style-card" id="dropOriginMiddle" onclick="setDropOrigin('middle')">
-              <div style="font-size: 1.8rem; margin-bottom: 4px;">👤</div>
-              <div style="font-weight: 700; font-size: 0.85rem; color: #fff;">Từ Giữa Màn Hình</div>
-              <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Ngang ngực / khuôn mặt Streamer</div>
-            </div>
-            <div class="jar-style-card" id="dropOriginMouth" onclick="setDropOrigin('mouth')">
-              <div style="font-size: 1.8rem; margin-bottom: 4px;">🏺</div>
-              <div style="font-weight: 700; font-size: 0.85rem; color: #fff;">Ngay Sát Miệng Hũ</div>
-              <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Rơi nhẹ nhàng lọt ngay vào hũ</div>
-            </div>
-          </div>
-
-          <!-- HIỆU ỨNG TRÀN HŨ RƠI XUỐNG ĐẤT CHỒNG CHẤT -->
-          <div class="jar-capacity-settings" style="background: #090f1d; padding: 14px; border-radius: 8px; border: 1px solid #1e293b;">
-            <label><input type="checkbox" id="jarFloorAccCheck" checked onchange="saveJarSettingsField('enableFloorAccumulation', this.checked)"> Giữ quà rơi ra ngoài trên sàn</label>
-            <label><input type="checkbox" id="jarUnlimitedCapacity" onchange="saveJarSettingsField('giftCapacityUnlimited', this.checked)"> Giữ quà không giới hạn</label>
-            <label for="jarGiftCapacitySlider">Sức chứa <b id="labelGiftCapacity">600 quà</b></label>
-            <input type="range" id="jarGiftCapacitySlider" min="150" max="1000" step="50" value="600" oninput="updateGiftCapacity(this.value)">
-          </div>
-        </div>
-
-        <!-- TAB 3: KÍCH CỠ QUÀ TẶNG REALTIME (DÀNH CHO QUÀ ĐÃ RƠI VÀ MỚI) -->
-        <div id="jarTabSizes" style="display: none;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <div style="font-size: 0.82rem; font-weight: 700; color: #fbbf24; text-transform: uppercase;">
-              📏 Cài Đặt Kích Cỡ Quà (Tự Động Co Giãn Cả Quà Đã Rơi Trong Hũ):
-            </div>
-            <div style="font-size: 0.74rem; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 3px 8px; border-radius: 6px;">
-              ⚡ Cập nhật vật lý tức thì 60fps
-            </div>
-          </div>
-
-          <div style="background: rgba(15, 23, 42, 0.8); border: 1px dashed #38bdf8; padding: 10px; border-radius: 8px; margin-bottom: 14px; font-size: 0.76rem; color: #cbd5e1;">
-            💡 <b>Mẹo cực đỉnh:</b> Kéo các thanh trượt bên dưới, toàn bộ hoa hồng và quà tặng <b>ĐÃ RƠI NẰM TRONG HŨ</b> và trên sàn sẽ co giãn kích thước to nhỏ ngay lập tức mà không cần xoá hũ làm lại!
-          </div>
-
-          <!-- TỈ LỆ TỔNG THỂ GLOBAL -->
-          <div style="background: linear-gradient(180deg, #101a30 0%, #090f1d 100%); padding: 14px; border-radius: 10px; border: 1px solid rgba(37, 99, 235, 0.4); margin-bottom: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.3);">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-              <div>
-                <span style="font-size: 0.88rem; font-weight: 800; color: #fff;">🌐 Tỉ Lệ Toàn Bộ Quà (Global Multiplier):</span>
-                <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Co giãn đồng bộ mọi quà trong hũ & trên sàn, tự động nén dồn xuống đáy hũ tức thì</div>
+            <div id="jarTabPosition" style="display: none;">
+              <h2>Vị trí và kích thước hũ</h2>
+              <div class="jar-test-presets">
+                <button type="button" class="btn btn-sm" onclick="setJarPositionPreset(50, 82, 1)">Giữa phía dưới</button>
+                <button type="button" class="btn btn-sm" onclick="setJarPositionPreset(20, 82, 0.95)">Góc trái</button>
+                <button type="button" class="btn btn-sm" onclick="setJarPositionPreset(80, 82, 0.95)">Góc phải</button>
+                <button type="button" class="btn btn-sm" onclick="setJarPositionPreset(50, 55, 1.05)">Giữa màn hình</button>
               </div>
-              <b id="labelGiftScaleGlobal" style="color: #fbbf24; font-size: 1.1rem; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); padding: 3px 12px; border-radius: 6px;">100%</b>
-            </div>
-            <input type="range" id="jarGiftScaleGlobalSlider" min="0.25" max="2.5" step="0.05" value="1.0" style="width: 100%; margin-top: 10px;" oninput="updateGiftScaleGlobal(this.value)">
-
-            <!-- Quick Presets -->
-            <div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center;">
-              <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">Mẫu tỉ lệ nhanh:</span>
-              <button type="button" class="chip-filter" onclick="applyGiftScalePreset(0.40)">40% (Siêu Nhỏ)</button>
-              <button type="button" class="chip-filter" onclick="applyGiftScalePreset(0.55)">55% (Nhỏ Gọn)</button>
-              <button type="button" class="chip-filter" onclick="applyGiftScalePreset(0.75)">75% (Vừa Vặn)</button>
-              <button type="button" class="chip-filter" onclick="applyGiftScalePreset(1.0)">100% (Chuẩn Gốc)</button>
-              <button type="button" class="chip-filter" onclick="applyGiftScalePreset(1.30)">130% (Lớn)</button>
-              <button type="button" class="chip-filter" style="margin-left: auto; background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #6ee7b7; font-weight: 700;" onclick="resetStandardGiftHierarchy()">✨ Chuẩn Cấp Bậc (Nhỏ &lt; Vừa &lt; Lớn &lt; VIP)</button>
-            </div>
-          </div>
-
-          <!-- CÁC NHÓM QUÀ CỤ THỂ -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-            <!-- Nhóm 1: Quà nhỏ 1-9 xu -->
-            <div style="background: #090f1d; padding: 12px; border-radius: 10px; border: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: space-between;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.8rem; font-weight: 700; color: #f43f5e;">🌹 Quà Nhỏ (1 - 9 xu)</span>
-                  <span id="giftRealDiamSmall" style="color: #38bdf8; font-weight: 800; font-size: 0.95rem; background: rgba(56, 189, 248, 0.1); padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.3);">Ø 14px</span>
+              <div class="jar-setting-grid">
+                <label class="jar-setting" for="jarPosXSlider">
+                  <span><strong>Vị trí ngang</strong><output id="labelJarPosX" for="jarPosXSlider">50%</output></span>
+                  <input type="range" id="jarPosXSlider" min="10" max="90" step="1" value="50" oninput="updateJarPosField('jarPosX', this.value)">
+                </label>
+                <label class="jar-setting" for="jarPosYSlider">
+                  <span><strong>Vị trí dọc</strong><output id="labelJarPosY" for="jarPosYSlider">82%</output></span>
+                  <input type="range" id="jarPosYSlider" min="20" max="95" step="1" value="82" oninput="updateJarPosField('jarPosY', this.value)">
+                </label>
+                <label class="jar-setting" for="jarScaleSlider">
+                  <span><strong>Kích thước hũ</strong><output id="labelJarScale" for="jarScaleSlider">100%</output></span>
+                  <input type="range" id="jarScaleSlider" min="0.15" max="1.4" step="0.05" value="1" oninput="updateJarPosField('jarScale', this.value)">
+                </label>
+              </div>
+              <section class="jar-test" aria-labelledby="jarDropHeading">
+                <h2 id="jarDropHeading">Cách rơi</h2>
+                <div class="jar-choice-grid" role="group" aria-label="Chế độ rơi">
+                  <button type="button" class="jar-action-btn" data-drop-field="dropMode" data-drop-value="straight" aria-pressed="true"><strong>Rơi thẳng</strong><span>Từng món rơi về phía miệng hũ</span></button>
+                  <button type="button" class="jar-action-btn" data-drop-field="dropMode" data-drop-value="shower" aria-pressed="false"><strong>Rơi tản</strong><span>Quà rơi tản nhẹ theo chiều ngang</span></button>
                 </div>
-                <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 2px;">Hoa Hồng, Nốt Nhạc, Kẹo Mút...</div>
-
-                <!-- Preview Box -->
-                <div style="height: 60px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; margin: 8px 0; display: flex; align-items: center; justify-content: center; border: 1px dashed #334155; position: relative;">
-                  <div id="giftPreviewCircleSmall" style="width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #f43f5e 30%, #be123c 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(244, 63, 94, 0.4); transition: width 0.1s, height 0.1s;">
-                    <span style="font-size: 9px;">🌹</span>
-                  </div>
-                  <span style="position: absolute; bottom: 3px; right: 6px; font-size: 0.65rem; color: #64748b;">Xem trước tỉ lệ</span>
+                <div class="jar-setting-grid jar-section-gap">
+                <label class="jar-setting" for="jarFallSpeedSlider">
+                  <span><strong>Tốc độ rơi quà</strong><output id="labelFallSpeed" for="jarFallSpeedSlider">1×</output></span>
+                  <input type="range" id="jarFallSpeedSlider" min="0.1" max="2.5" step="0.05" value="1" oninput="renderFallSpeed(this)" onchange="saveJarSettingsField('fallSpeed', this.valueAsNumber)">
+                </label>
+                <label class="jar-setting" for="jarGravitySlider">
+                  <span><strong>Trọng lực</strong><output id="labelGravity" for="jarGravitySlider">1</output></span>
+                  <input type="range" id="jarGravitySlider" min="0.5" max="2" step="0.1" value="1" oninput="updateGravity(this.value)">
+                </label>
+                <label class="jar-setting" for="jarDropSpreadSlider">
+                  <span><strong>Độ tản khi rơi</strong><output id="labelDropSpread" for="jarDropSpreadSlider">20%</output></span>
+                  <input type="range" id="jarDropSpreadSlider" min="0.05" max="1" step="0.05" value="0.2" oninput="updateDropSpread(this.value)">
+                  <small>Áp dụng cho chế độ rơi tản</small>
+                </label>
                 </div>
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #cbd5e1; margin-bottom: 2px;">
-                  <span>Bán kính gốc (Base R): <b id="labelGiftSizeSmall" style="color: #fda4af;">12px</b></span>
-                  <span id="giftRealRadiusSmall" style="color: #94a3b8;">Bán kính thực: 7px</span>
+              </section>
+              <section class="jar-test" aria-labelledby="jarDropOriginHeading">
+                <h2 id="jarDropOriginHeading">Điểm xuất phát</h2>
+                <div class="jar-choice-grid" role="group" aria-label="Điểm xuất phát của quà">
+                  <button type="button" class="jar-action-btn" data-drop-field="dropOrigin" data-drop-value="top" aria-pressed="true"><strong>Đỉnh khung hình</strong></button>
+                  <button type="button" class="jar-action-btn" data-drop-field="dropOrigin" data-drop-value="middle" aria-pressed="false"><strong>Giữa khung hình</strong></button>
+                  <button type="button" class="jar-action-btn" data-drop-field="dropOrigin" data-drop-value="mouth" aria-pressed="false"><strong>Sát miệng hũ</strong></button>
                 </div>
-                <input type="range" id="jarGiftSizeSmallSlider" min="6" max="36" step="1" value="12" style="width: 100%;" oninput="updateGiftSize('Small', this.value)">
-              </div>
+              </section>
+              <section class="jar-test" aria-labelledby="jarCapacityHeading">
+                <h2 id="jarCapacityHeading">Sức chứa</h2>
+                <div class="jar-capacity-settings jar-setting">
+                  <label><input type="checkbox" id="jarFloorAccCheck" checked onchange="saveJarSettingsField('enableFloorAccumulation', this.checked)"> Giữ quà rơi ra ngoài trên sàn</label>
+                  <label><input type="checkbox" id="jarUnlimitedCapacity" onchange="saveJarSettingsField('giftCapacityUnlimited', this.checked)"> Giữ quà không giới hạn</label>
+                  <label for="jarGiftCapacitySlider">Số quà tối đa <output id="labelGiftCapacity" for="jarGiftCapacitySlider">600 quà</output></label>
+                  <input type="range" id="jarGiftCapacitySlider" min="150" max="1000" step="50" value="600" oninput="updateGiftCapacity(this.value)">
+                </div>
+              </section>
             </div>
 
-            <!-- Nhóm 2: Quà vừa 10-99 xu -->
-            <div style="background: #090f1d; padding: 12px; border-radius: 10px; border: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: space-between;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.8rem; font-weight: 700; color: #f59e0b;">🍩 Quà Vừa (10 - 99 xu)</span>
-                  <span id="giftRealDiamMedium" style="color: #38bdf8; font-weight: 800; font-size: 0.95rem; background: rgba(56, 189, 248, 0.1); padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.3);">Ø 20px</span>
+            <div id="jarTabSizes" style="display: none;">
+              <h2>Kích thước từng loại quà</h2>
+              <div class="jar-setting">
+                <form id="jarGiftSizeForm" class="jar-gift-form">
+                  <label>Loại quà<select id="jarSizeGiftSelect" required><option value="">Chọn quà TikTok</option></select></label>
+                  <label>Bán kính (px)<input id="jarGiftRadius" type="number" min="5" max="90" placeholder="Mặc định" aria-describedby="jarGiftSizeHint"></label>
+                  <button type="submit" class="btn jar-primary">Lưu kích thước</button>
+                </form>
+                <small id="jarGiftSizeHint">Để trống để dùng kích thước theo nhóm xu. Tỉ lệ chung áp dụng cho cả quà đang có.</small>
+                <p id="jarGiftSizeFeedback" class="jar-feedback" role="status"></p>
+              </div>
+              <section class="jar-test" aria-labelledby="jarGlobalSizeHeading">
+                <h2 id="jarGlobalSizeHeading">Tỉ lệ chung</h2>
+                <label class="jar-setting" for="jarGiftScaleGlobalSlider">
+                  <span><strong>Tỉ lệ toàn bộ quà</strong><output id="labelGiftScaleGlobal" for="jarGiftScaleGlobalSlider">100%</output></span>
+                  <input type="range" id="jarGiftScaleGlobalSlider" min="0.25" max="2.5" step="0.05" value="1" oninput="updateGiftScaleGlobal(this.value)">
+                </label>
+                <div class="jar-test-presets jar-section-gap">
+                  <button type="button" class="btn btn-sm" onclick="applyGiftScalePreset(0.4)">40%</button>
+                  <button type="button" class="btn btn-sm" onclick="applyGiftScalePreset(0.55)">55%</button>
+                  <button type="button" class="btn btn-sm" onclick="applyGiftScalePreset(0.75)">75%</button>
+                  <button type="button" class="btn btn-sm" onclick="applyGiftScalePreset(1)">100%</button>
+                  <button type="button" class="btn btn-sm" onclick="applyGiftScalePreset(1.3)">130%</button>
                 </div>
-                <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 2px;">Bánh Vòng, Trái Tim, Kính Râm...</div>
-
-                <!-- Preview Box -->
-                <div style="height: 60px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; margin: 8px 0; display: flex; align-items: center; justify-content: center; border: 1px dashed #334155; position: relative;">
-                  <div id="giftPreviewCircleMedium" style="width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #f59e0b 30%, #d97706 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(245, 158, 11, 0.4); transition: width 0.1s, height 0.1s;">
-                    <span style="font-size: 11px;">🍩</span>
-                  </div>
-                  <span style="position: absolute; bottom: 3px; right: 6px; font-size: 0.65rem; color: #64748b;">Xem trước tỉ lệ</span>
+              </section>
+              <section class="jar-test" aria-labelledby="jarTierSizeHeading">
+                <div class="jar-setting-heading">
+                  <h2 id="jarTierSizeHeading">Kích thước theo nhóm xu</h2>
+                  <button type="button" class="btn btn-sm" onclick="resetStandardGiftHierarchy()">Đặt lại nhóm xu</button>
                 </div>
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #cbd5e1; margin-bottom: 2px;">
-                  <span>Bán kính gốc (Base R): <b id="labelGiftSizeMedium" style="color: #fde68a;">18px</b></span>
-                  <span id="giftRealRadiusMedium" style="color: #94a3b8;">Bán kính thực: 10px</span>
+                <div class="jar-setting-grid jar-tier-grid">
+                <label class="jar-setting" for="jarGiftSizeSmallSlider">
+                  <span><strong>Nhỏ · 1–9 xu</strong><output id="labelGiftSizeSmall" for="jarGiftSizeSmallSlider">12 px</output></span>
+                  <input type="range" id="jarGiftSizeSmallSlider" min="6" max="36" step="1" value="12" oninput="updateGiftSize('Small', this.value)">
+                  <small><span id="giftRealDiamSmall">Đường kính hiển thị 24 px</span></small>
+                </label>
+                <label class="jar-setting" for="jarGiftSizeMediumSlider">
+                  <span><strong>Vừa · 10–99 xu</strong><output id="labelGiftSizeMedium" for="jarGiftSizeMediumSlider">18 px</output></span>
+                  <input type="range" id="jarGiftSizeMediumSlider" min="8" max="48" step="1" value="18" oninput="updateGiftSize('Medium', this.value)">
+                  <small><span id="giftRealDiamMedium">Đường kính hiển thị 36 px</span></small>
+                </label>
+                <label class="jar-setting" for="jarGiftSizeLargeSlider">
+                  <span><strong>Lớn · 100–999 xu</strong><output id="labelGiftSizeLarge" for="jarGiftSizeLargeSlider">28 px</output></span>
+                  <input type="range" id="jarGiftSizeLargeSlider" min="14" max="68" step="1" value="28" oninput="updateGiftSize('Large', this.value)">
+                  <small><span id="giftRealDiamLarge">Đường kính hiển thị 56 px</span></small>
+                </label>
+                <label class="jar-setting" for="jarGiftSizeVIPSlider">
+                  <span><strong>VIP · Từ 1.000 xu</strong><output id="labelGiftSizeVIP" for="jarGiftSizeVIPSlider">40 px</output></span>
+                  <input type="range" id="jarGiftSizeVIPSlider" min="20" max="96" step="1" value="40" oninput="updateGiftSize('VIP', this.value)">
+                  <small><span id="giftRealDiamVIP">Đường kính hiển thị 80 px</span></small>
+                </label>
                 </div>
-                <input type="range" id="jarGiftSizeMediumSlider" min="8" max="48" step="1" value="18" style="width: 100%;" oninput="updateGiftSize('Medium', this.value)">
-              </div>
+              </section>
             </div>
 
-            <!-- Nhóm 3: Quà lớn 100-999 xu -->
-            <div style="background: #090f1d; padding: 12px; border-radius: 10px; border: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: space-between;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.8rem; font-weight: 700; color: #8b5cf6;">🚀 Quà Lớn (100 - 999 xu)</span>
-                  <span id="giftRealDiamLarge" style="color: #38bdf8; font-weight: 800; font-size: 0.95rem; background: rgba(56, 189, 248, 0.1); padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.3);">Ø 30px</span>
-                </div>
-                <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 2px;">Pháo Hoa, Xe Hơi, Vương Miện...</div>
-
-                <!-- Preview Box -->
-                <div style="height: 60px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; margin: 8px 0; display: flex; align-items: center; justify-content: center; border: 1px dashed #334155; position: relative;">
-                  <div id="giftPreviewCircleLarge" style="width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #8b5cf6 30%, #6d28d9 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(139, 92, 246, 0.4); transition: width 0.1s, height 0.1s;">
-                    <span style="font-size: 14px;">🚀</span>
-                  </div>
-                  <span style="position: absolute; bottom: 3px; right: 6px; font-size: 0.65rem; color: #64748b;">Xem trước tỉ lệ</span>
-                </div>
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #cbd5e1; margin-bottom: 2px;">
-                  <span>Bán kính gốc (Base R): <b id="labelGiftSizeLarge" style="color: #c4b5fd;">28px</b></span>
-                  <span id="giftRealRadiusLarge" style="color: #94a3b8;">Bán kính thực: 15px</span>
-                </div>
-                <input type="range" id="jarGiftSizeLargeSlider" min="14" max="68" step="1" value="28" style="width: 100%;" oninput="updateGiftSize('Large', this.value)">
-              </div>
-            </div>
-
-            <!-- Nhóm 4: Quà VIP >= 1000 xu -->
-            <div style="background: #090f1d; padding: 12px; border-radius: 10px; border: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: space-between;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.8rem; font-weight: 700; color: #ef4444;">🦁 Quà VIP (>= 1,000 xu)</span>
-                  <span id="giftRealDiamVIP" style="color: #38bdf8; font-weight: 800; font-size: 0.95rem; background: rgba(56, 189, 248, 0.1); padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.3);">Ø 44px</span>
-                </div>
-                <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 2px;">Sư Tử, Thiên Nga, Vũ Trụ TikTok...</div>
-
-                <!-- Preview Box -->
-                <div style="height: 60px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; margin: 8px 0; display: flex; align-items: center; justify-content: center; border: 1px dashed #334155; position: relative;">
-                  <div id="giftPreviewCircleVIP" style="width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, #ef4444 30%, #b91c1c 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); transition: width 0.1s, height 0.1s;">
-                    <span style="font-size: 16px;">🦁</span>
-                  </div>
-                  <span style="position: absolute; bottom: 3px; right: 6px; font-size: 0.65rem; color: #64748b;">Xem trước tỉ lệ</span>
-                </div>
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #cbd5e1; margin-bottom: 2px;">
-                  <span>Bán kính gốc (Base R): <b id="labelGiftSizeVIP" style="color: #fca5a5;">40px</b></span>
-                  <span id="giftRealRadiusVIP" style="color: #94a3b8;">Bán kính thực: 22px</span>
-                </div>
-                <input type="range" id="jarGiftSizeVIPSlider" min="20" max="96" step="1" value="40" style="width: 100%;" oninput="updateGiftSize('VIP', this.value)">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 4: KIỂU DÁNG & DECOR XOÁ PHÔNG -->
-        <div id="jarTabStyles" style="display: none;">
-          <!-- BANNER STUDIO CHUYÊN NGHIỆP -->
-          <div style="display: flex; gap: 12px; background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(6, 182, 212, 0.18)); border: 1px solid rgba(139, 92, 246, 0.5); padding: 14px 18px; border-radius: 10px; margin-bottom: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
-            <div>
-              <div style="font-weight: 800; font-size: 0.95rem; color: #fff; display: flex; align-items: center; gap: 8px;">
-                <span>🎨 Elden Jar Studio Pro</span>
-                <span class="brand-badge" style="background: #8b5cf6;">Mới Nâng Cấp</span>
-              </div>
-              <div style="font-size: 0.74rem; color: #cbd5e1; margin-top: 3px;">
-                Chuyển trọn vẹn vào Studio để thiết kế hũ riêng, dán sticker Amy Nọng / nơ 20/10 / búp bê, nới rộng lề không bị cắt phụ kiện, xoá phông chroma key và quản lý thư viện mẫu đã lưu.
-              </div>
-            </div>
-            <a href="/jar-studio.html" target="_blank" class="btn btn-primary" style="text-decoration: none; font-weight: 800; white-space: nowrap;">
-              🚀 Mở Studio Thiết Kế Hũ →
-            </a>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 8px;">
-            <div style="font-size: 0.8rem; font-weight: 700; color: #fbbf24; text-transform: uppercase;">
-              🏺 Chọn Kiểu Dáng Hũ (Hỗ trợ Khổ Dọc & Khổ Ngang):
-            </div>
-            <div>
-              <input type="file" id="jarSkinFileInput" accept="image/png,image/webp,image/svg+xml,image/jpeg" style="display: none;" onchange="uploadJarSkinFile(this)">
-              <button class="btn btn-sm btn-primary" onclick="document.getElementById('jarSkinFileInput').click()">
-                🖼️ Tải Lên Mẫu Hũ Mới (PNG/WebP)
-              </button>
-            </div>
-          </div>
-
-          <div style="background: #090f1d; padding: 12px; border-radius: 8px; border: 1px solid #1e293b; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div>
-              <div style="font-size: 0.85rem; font-weight: 800; color: #fbbf24; display: flex; align-items: center; gap: 6px;">
-                <span>🏺</span> MẪU HŨ QUÀ CHÍNH THỨC & HIỆU ỨNG 3 LỚP KÍNH (NEW 8K)
-              </div>
-              <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 2px;">
-                Đã đồng bộ công nghệ vật lý Matter.js hình cầu tròn + Nơ bèo & viền phản chiếu ánh sáng tự nhiên.
-              </div>
-            </div>
-            <a href="/jar-studio.html" target="_blank" class="btn btn-sm btn-primary" style="background: linear-gradient(135deg, #8b5cf6, #06b6d4); font-weight: 800; padding: 7px 14px; border: none; text-decoration: none; box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);">
-              🎨 MỞ STUDIO THIẾT KẾ HŨ & DÁN STICKER PRO →
-            </a>
-          </div>
-
-          <div class="jar-style-grid">
-            <div class="jar-style-card active" id="styleCardFishbowl" onclick="setJarStyleCustom('/builtin/jar/iridescent_fishbowl_transparent.png', 'square')">
-              <div class="jar-style-icon">🔮</div>
-              <div class="jar-style-name">Bể Cầu Pha Lê Cầu Vồng (Iridescent Fishbowl)</div>
-              <div class="jar-style-desc">Mẫu 8K 3 lớp kính: Mặt sau -> Quà rơi -> Nơ cổ bèo mặt trước + Viền sáng 60fps</div>
-            </div>
-            <div class="jar-style-card" id="styleCardCustom" onclick="document.getElementById('jarSkinFileInput').click()">
-              <div class="jar-style-icon">🖼️</div>
-              <div class="jar-style-name">Tải Mẫu Hũ PNG Khác</div>
-              <div class="jar-style-desc">Bấm để tải bất kỳ ảnh bình hũ PNG xoá phông nào khác từ máy bạn</div>
-            </div>
-          </div>
-
-          <!-- BỘ CĂN CHỈNH KHUNG LÒNG HŨ (HITBOX TUNER) & ĐỒ HỌA THỦY TINH 3D -->
-          <div style="margin-top: 14px; background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(9, 15, 29, 0.95)); border: 1.5px solid rgba(245, 158, 11, 0.5); border-radius: 10px; padding: 14px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 10px;">
-              <div>
-                <div style="font-size: 0.88rem; font-weight: 800; color: #fbbf24; display: flex; align-items: center; gap: 6px;">
-                  <span>🎯</span> CĂN CHỈNH KHUNG LÒNG HŨ (HITBOX TUNER) & HIỆU ỨNG THỦY TINH 3D
-                </div>
-                <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 2px;">
-                  Tự động căn chỉnh theo mọi kiểu ảnh hũ (Bể cầu, Hũ cổ lọ, Bình hoa, Hũ trụ) - Khóa lòng kính 100% không lọt ra ngoài nơ & đế!
-                </div>
-              </div>
-              <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="btn btn-sm" id="btnToggleHitboxWireframe" onclick="toggleDebugHitbox()" style="background: rgba(6, 182, 212, 0.2); border-color: #06b6d4; color: #38bdf8; font-weight: 700;">
-                  👁️ Bật Khung Dây Hitbox
-                </button>
-              </div>
-            </div>
-
-            <!-- CHỌN MẪU KHUNG CÓ SẴN (SHAPE PRESETS) -->
-            <div style="margin-bottom: 12px;">
-              <span style="font-size: 0.76rem; color: #cbd5e1; font-weight: 700;">Chọn dáng lòng hũ nhanh:</span>
-              <div style="display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-sm" id="presetShapeSphere" onclick="setHitboxShapePreset('sphere')" style="background: #1e293b; color: #f8fafc;">
-                  🔮 Bể Cầu Tròn (Fishbowl)
-                </button>
-                <button type="button" class="btn btn-sm" id="presetShapeBottle" onclick="setHitboxShapePreset('bottle')" style="background: #1e293b; color: #f8fafc;">
-                  🏺 Hũ Cổ Lọ (Bottle / Lọ Hoa)
-                </button>
-                <button type="button" class="btn btn-sm" id="presetShapeCylinder" onclick="setHitboxShapePreset('cylinder')" style="background: #1e293b; color: #f8fafc;">
-                  🥛 Hũ Trụ Đứng (Mason Jar)
-                </button>
-              </div>
-            </div>
-
-            <!-- CÔNG TẮC ĐỒ HỌA THỦY TINH 3D & KHÓA LÒNG KÍNH -->
-            <div style="display: flex; gap: 16px; flex-wrap: wrap; background: rgba(30, 41, 59, 0.5); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px;">
-              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 700; color: #38bdf8; cursor: pointer;">
-                <input type="checkbox" id="jarGlassRealismCheck" checked onchange="toggleGlassRealism(this.checked)" style="accent-color: #38bdf8;">
-                ✨ Ánh bóng & Khúc xạ kính 3D (Glass Realism)
-              </label>
-              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 700; color: #10b981; cursor: pointer;">
-                <input type="checkbox" id="jarClipGiftsCheck" checked onchange="toggleClipGiftsToJar(this.checked)" style="accent-color: #10b981;">
-                🛡️ Khóa lòng kính chống lọt quà (Clip Gifts)
-              </label>
-            </div>
-
-            <!-- BẢNG THANH TRƯỢT CĂN CHỈNH CHI TIẾT (LIVE SLIDERS) -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Bán kính ngang (R-X):</span>
-                  <span id="labelHitboxRx" style="color: #fbbf24; font-weight: 700;">31.5%</span>
-                </div>
-                <input type="range" id="hitboxRxSlider" min="0.15" max="0.48" step="0.005" value="0.315" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('radiusX', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Bán kính dọc (R-Y):</span>
-                  <span id="labelHitboxRy" style="color: #fbbf24; font-weight: 700;">24.0%</span>
-                </div>
-                <input type="range" id="hitboxRySlider" min="0.15" max="0.45" step="0.005" value="0.24" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('radiusY', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Tâm lòng hũ (Center Y):</span>
-                  <span id="labelHitboxCy" style="color: #fbbf24; font-weight: 700;">58.0%</span>
-                </div>
-                <input type="range" id="hitboxCySlider" min="0.35" max="0.75" step="0.01" value="0.58" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('centerY', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Độ cao miệng (Mouth Y):</span>
-                  <span id="labelHitboxMouthY" style="color: #fbbf24; font-weight: 700;">12.0%</span>
-                </div>
-                <input type="range" id="hitboxMouthYSlider" min="0.05" max="0.35" step="0.01" value="0.12" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('mouthY', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Độ rộng miệng/cổ (Neck Width):</span>
-                  <span id="labelHitboxNeckW" style="color: #fbbf24; font-weight: 700;">38.0%</span>
-                </div>
-                <input type="range" id="hitboxNeckWSlider" min="0.15" max="0.70" step="0.01" value="0.38" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('neckWidth', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Chiều cao cổ lọ (Neck Height):</span>
-                  <span id="labelHitboxNeckH" style="color: #fbbf24; font-weight: 700;">20.0%</span>
-                </div>
-                <input type="range" id="hitboxNeckHSlider" min="0.05" max="0.40" step="0.01" value="0.20" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('neckHeight', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Dịch ngang (Offset X):</span>
-                  <span id="labelHitboxOffsetX" style="color: #fbbf24; font-weight: 700;">0px</span>
-                </div>
-                <input type="range" id="hitboxOffsetXSlider" min="-80" max="80" step="1" value="0" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('offsetX', parseInt(this.value))">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8;">
-                  <span>Dịch dọc (Offset Y):</span>
-                  <span id="labelHitboxOffsetY" style="color: #fbbf24; font-weight: 700;">0px</span>
-                </div>
-                <input type="range" id="hitboxOffsetYSlider" min="-80" max="80" step="1" value="0" style="width: 100%; margin-top: 4px; accent-color: #fbbf24;" oninput="updateHitboxSlider('offsetY', parseInt(this.value))">
-              </div>
-            </div>
-          </div>
-
-          <!-- Cài đặt Hiệu ứng Dải sáng & Lấp lánh quanh viền hũ -->
-          <div style="margin-top: 14px; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 12px;">
-            <div style="font-size: 0.8rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-              <span>✨</span> Cài Đặt Hiệu Ứng Lấp Lánh Viền Hũ (Realistic Shimmer):
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: center;">
-              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: #f1f5f9; cursor: pointer;">
-                <input type="checkbox" id="jarShimmerRimCheck" checked onchange="saveJarSettingsField('shimmerRimEffect', this.checked)">
-                🌈 Dải sáng sao chổi chạy quanh miệng & viền hũ
-              </label>
-              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: #f1f5f9; cursor: pointer;">
-                <input type="checkbox" id="jarShimmerSparklesCheck" checked onchange="saveJarSettingsField('shimmerSparkles', this.checked)">
-                🌟 Bụi sao 4 cánh lấp lánh (Twinkling Stars)
-              </label>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 0.78rem; color: #94a3b8; white-space: nowrap;">Tốc độ quét sáng:</span>
-                <input type="range" id="jarShimmerSpeedSlider" min="0.2" max="3.0" step="0.1" value="1.0" style="flex: 1; accent-color: #38bdf8;" oninput="document.getElementById('jarShimmerSpeedVal').textContent = this.value + 'x'; saveJarSettingsField('shimmerRimSpeed', parseFloat(this.value));">
-                <span id="jarShimmerSpeedVal" style="font-size: 0.8rem; color: #38bdf8; font-weight: 700; width: 32px;">1.0x</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="font-size: 0.8rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; margin-top: 18px; margin-bottom: 6px;">
-            ✨ Hình Ảnh Decor Xoá Phông PNG Dán Lên Hũ:
-          </div>
-          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px;">
-            <div id="decorThumbsList" style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <!-- Nạp danh sách ảnh decor -->
-            </div>
-            <div>
-              <input type="file" id="decorFileInput" accept="image/png,image/svg+xml,image/webp,image/jpeg" style="display: none;" onchange="uploadDecorFile(this)">
-              <button class="btn btn-sm btn-primary" onclick="document.getElementById('decorFileInput').click()">
-                📤 Tải Ảnh PNG Mới (Xoá Phông)
-              </button>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #090f1d; padding: 12px; border-radius: 8px; border: 1px solid #1e293b;">
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">Vị trí dán decor:</span>
-              <select id="jarDecorPosSelect" style="width: 100%; margin-top: 4px;" onchange="updateJarDecorPos(this.value)">
-                <option value="center">Giữa Thân Hũ (Center)</option>
-                <option value="top">Phía Trên / Gần Cổ (Top)</option>
-                <option value="bottom">Dưới Đáy Hũ (Bottom)</option>
-                <option value="neck">Ngay Cổ Hũ (Neck)</option>
-              </select>
-            </div>
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">Kích thước Decor: <span id="labelDecorScale">100%</span></span>
-              <input type="range" id="jarDecorScaleSlider" min="0.5" max="1.6" step="0.05" value="1.0" style="width: 100%; margin-top: 8px;" oninput="updateJarDecorScale(this.value)">
-            </div>
-            <div>
-              <span style="font-size: 0.76rem; color: #94a3b8;">Độ mờ / Trong suốt: <span id="labelDecorOpacity">95%</span></span>
-              <input type="range" id="jarDecorOpacitySlider" min="0.2" max="1.0" step="0.05" value="0.95" style="width: 100%; margin-top: 8px;" oninput="updateJarDecorOpacity(this.value)">
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 5: MỤC TIÊU & ÂM THANH & RUNG LẮC -->
         <div id="jarTabSettings" style="display: none;">
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
             <div style="background: #090f1d; padding: 12px; border-radius: 8px; border: 1px solid #1e293b;">
@@ -1481,7 +1102,6 @@
             </div>
           </div>
         </div>
-            <a class="jar-guide" href="/builtin/jar/jar_template_guide.svg" download>Tải khung thiết kế mẫu hũ</a>
           </div>
           <aside class="jar-preview" aria-labelledby="jarPreviewTitle">
             <div class="jar-preview-heading">
@@ -1675,6 +1295,23 @@
         </div>
       </div>
 
+      <section id="soundSection" class="sound-library" data-soundboard aria-labelledby="soundLibraryHeading" style="display:none">
+        <header class="sound-library-heading">
+          <h2 id="soundLibraryHeading">Kho hiệu ứng âm thanh</h2>
+          <div class="sound-editor-actions">
+            <button class="sound-button sound-stop" type="button" data-sound-stop disabled>Dừng nghe thử</button>
+            <a class="sound-button sound-primary" href="/builtin/sounds/board.html" target="_blank" rel="noopener">Mở bảng phát</a>
+          </div>
+        </header>
+        <form class="sound-upload" data-sound-upload>
+          <label>Tệp âm thanh (tối đa 25 MB)<input type="file" name="audio" accept=".mp3,.wav,.ogg,.opus,.flac,.m4a,.aac,.webm" required></label>
+          <label>Tên nút phát<input type="text" name="name" maxlength="80" placeholder="Lấy theo tên tệp"></label>
+          <button class="sound-button sound-primary" type="submit">Tải lên</button>
+        </form>
+        <p class="sound-status" data-sound-status role="status">Đang nạp âm thanh…</p>
+        <p class="sound-status" data-sound-empty hidden>Thêm tệp đầu tiên để tạo nút phát.</p>
+        <div class="sound-library-list" data-sound-list></div>
+      </section>
     </main>
   </div>
 
@@ -1894,6 +1531,7 @@
       jar: ['Điều khiển hũ', 'Xem trước, thử quà và điều khiển hũ trong phiên LIVE.'],
       sim: ['Giả lập quà', 'Kiểm tra quy tắc video và hũ với quà thử.'],
       media: ['Kho video', 'Tải lên, xem trước và quản lý tệp hiệu ứng.'],
+      sounds: ['Hiệu ứng âm thanh', 'Tải âm thanh lên và thiết lập các nút phát nhanh.'],
       logs: ['Nhật ký LIVE', 'Theo dõi sự kiện quà và kết quả kích hoạt.'],
       all: ['Điều khiển LIVE', 'Theo dõi các công cụ trong cùng một trang.']
     };
@@ -1909,7 +1547,7 @@
       document.getElementById('studioObsActions').hidden = !['rules','sim','all'].includes(view);
       localStorage.setItem('elden_admin_view', view);
 
-      const navTabs = ['jar', 'rules', 'sim', 'media', 'logs', 'all'];
+      const navTabs = ['jar', 'rules', 'sim', 'media', 'sounds', 'logs', 'all'];
       navTabs.forEach(v => {
         const btn = document.getElementById(`navBtn${v.charAt(0).toUpperCase() + v.slice(1)}`);
         if (btn) {
@@ -1922,6 +1560,7 @@
       const secRules = document.getElementById('rulesSection');
       const secSim = document.getElementById('simSection');
       const secMedia = document.getElementById('mediaSectionInline');
+      const secSounds = document.getElementById('soundSection');
       const secLogs = document.getElementById('logsSection');
 
       if (view === 'all') {
@@ -1929,12 +1568,14 @@
         if (secRules) secRules.style.display = 'block';
         if (secSim) secSim.style.display = 'block';
         if (secMedia) secMedia.style.display = 'block';
+        secSounds.style.display = 'block';
         if (secLogs) secLogs.style.display = 'block';
       } else {
         if (secJar) secJar.style.display = view === 'jar' ? 'block' : 'none';
         if (secRules) secRules.style.display = view === 'rules' ? 'block' : 'none';
         if (secSim) secSim.style.display = view === 'sim' ? 'block' : 'none';
         if (secMedia) secMedia.style.display = view === 'media' ? 'block' : 'none';
+        secSounds.style.display = view === 'sounds' ? 'block' : 'none';
         if (secLogs) secLogs.style.display = view === 'logs' ? 'block' : 'none';
       }
 
@@ -3610,7 +3251,6 @@
         console.error('Lỗi tải cấu hình hũ:', err);
       }
 
-      await loadJarDecorList();
       populateJarCustomGiftSelect();
     }
 
@@ -3622,31 +3262,10 @@
         control.disabled = cfg.enabled === false;
       });
       renderJarGiftActions(cfg.giftActions);
+      syncGiftSizeSelection(cfg);
       const flipSpeedSlider = document.getElementById('jarFlipSpeedSlider');
       flipSpeedSlider.value = Number.isFinite(cfg.flipSpeed) ? cfg.flipSpeed : 1;
       updateFlipSpeedLabel(flipSpeedSlider);
-
-      // Kiểu dáng
-      const isFishbowl = (cfg.style === 'fishbowl' || (cfg.customJarImage || '').includes('fishbowl'));
-      const cardFishbowl = document.getElementById('styleCardFishbowl');
-      if (cardFishbowl) cardFishbowl.classList.toggle('active', isFishbowl);
-      const cardCustom = document.getElementById('styleCardCustom');
-      if (cardCustom) cardCustom.classList.toggle('active', !isFishbowl && cfg.style === 'custom_image');
-
-      // Hiệu ứng dải sáng & lấp lánh viền
-      const chkShimmer = document.getElementById('jarShimmerRimCheck');
-      if (chkShimmer) chkShimmer.checked = cfg.shimmerRimEffect !== false;
-      const chkSparkles = document.getElementById('jarShimmerSparklesCheck');
-      if (chkSparkles) chkSparkles.checked = cfg.shimmerSparkles !== false;
-      const speedSlider = document.getElementById('jarShimmerSpeedSlider');
-      if (speedSlider) {
-        speedSlider.value = cfg.shimmerRimSpeed || 1.0;
-        const valSpan = document.getElementById('jarShimmerSpeedVal');
-        if (valSpan) valSpan.textContent = (cfg.shimmerRimSpeed || 1.0) + 'x';
-      }
-
-      const hideDefaultJarChk = document.getElementById('jarHideDefaultJarCheck');
-      if (hideDefaultJarChk) hideDefaultJarChk.checked = cfg.hideDefaultJarOnCustom !== false;
 
       // Tọa độ vị trí & kích thước hũ
       const posX = typeof cfg.jarPosX === 'number' ? cfg.jarPosX : 50;
@@ -3668,32 +3287,18 @@
       const lblScale = document.getElementById('labelJarScale');
       if (lblScale) lblScale.textContent = `${Math.round(scale * 100)}%`;
 
-      // Chế độ rơi (Drop Mode)
-      const dropMode = cfg.dropMode || 'straight';
-      const dmStraight = document.getElementById('dropModeStraight');
-      if (dmStraight) dmStraight.classList.toggle('active', dropMode === 'straight');
-      const dmShower = document.getElementById('dropModeShower');
-      if (dmShower) dmShower.classList.toggle('active', dropMode === 'shower');
-
       // Tốc độ rơi & trọng lực
       const fallSpeedSlider = document.getElementById('jarFallSpeedSlider');
-      if (fallSpeedSlider) fallSpeedSlider.value = cfg.fallSpeed || 1.0;
-      const lblFallSpeed = document.getElementById('labelFallSpeed');
-      if (lblFallSpeed) lblFallSpeed.textContent = `${cfg.fallSpeed || 1.0}x`;
+      fallSpeedSlider.value = cfg.fallSpeed ?? 1;
+      renderFallSpeed(fallSpeedSlider);
+      document.getElementById('jarDropSpreadSlider').value = cfg.dropSpread ?? .2;
+      document.getElementById('labelDropSpread').value = Math.round((cfg.dropSpread ?? .2) * 100) + '%';
+      renderJarDropOptions(cfg);
 
       const gravitySlider = document.getElementById('jarGravitySlider');
       if (gravitySlider) gravitySlider.value = cfg.gravity || 1.0;
       const lblGravity = document.getElementById('labelGravity');
       if (lblGravity) lblGravity.textContent = cfg.gravity || 1.0;
-
-      // Điểm xuất phát rơi quà (Drop origin)
-      const dropOrigin = cfg.dropOrigin || 'top';
-      const originTop = document.getElementById('dropOriginTop');
-      if (originTop) originTop.classList.toggle('active', dropOrigin === 'top');
-      const originMid = document.getElementById('dropOriginMiddle');
-      if (originMid) originMid.classList.toggle('active', dropOrigin === 'middle');
-      const originMouth = document.getElementById('dropOriginMouth');
-      if (originMouth) originMouth.classList.toggle('active', dropOrigin === 'mouth');
 
       // Tràn hũ rơi xuống đất & Sức chứa
       const floorAccChk = document.getElementById('jarFloorAccCheck');
@@ -3728,23 +3333,6 @@
       renderGiftSizePreviews();
 
       // Decor
-      const posSelect = document.getElementById('jarDecorPosSelect');
-      if (posSelect && cfg.decorPosition) posSelect.value = cfg.decorPosition;
-
-      const decorScaleSliderEl = document.getElementById('jarDecorScaleSlider');
-      if (decorScaleSliderEl && cfg.decorScale) {
-        decorScaleSliderEl.value = cfg.decorScale;
-        const lbl = document.getElementById('labelDecorScale');
-        if (lbl) lbl.textContent = Math.round(cfg.decorScale * 100) + '%';
-      }
-
-      const opSlider = document.getElementById('jarDecorOpacitySlider');
-      if (opSlider && cfg.decorOpacity !== undefined) {
-        opSlider.value = cfg.decorOpacity;
-        const lbl = document.getElementById('labelDecorOpacity');
-        if (lbl) lbl.textContent = Math.round(cfg.decorOpacity * 100) + '%';
-      }
-
       // Cài đặt mục tiêu xu & Âm thanh
       const goalChk = document.getElementById('jarGoalEnabled');
       if (goalChk) goalChk.checked = cfg.goalEnabled !== false;
@@ -3763,153 +3351,10 @@
       const shakeThreshold = document.getElementById('jarShakeThresholdInput');
       if (shakeThreshold) shakeThreshold.value = cfg.shakeThreshold || 50;
 
-      // Cấu hình Hitbox & Hiệu ứng Thủy tinh 3D
-      const hb = cfg.hitbox || {};
-      const currentShape = hb.shape || (cfg.style === 'fishbowl' ? 'sphere' : 'cylinder');
-      ['sphere', 'bottle', 'cylinder'].forEach(s => {
-        const btn = document.getElementById(`presetShape${s.charAt(0).toUpperCase() + s.slice(1)}`);
-        if (btn) {
-          btn.style.background = s === currentShape ? '#f59e0b' : '#1e293b';
-          btn.style.color = s === currentShape ? '#000' : '#f8fafc';
-          btn.style.fontWeight = s === currentShape ? '800' : '600';
-        }
-      });
-
-      const btnWireframe = document.getElementById('btnToggleHitboxWireframe');
-      if (btnWireframe) {
-        const isDebug = !!cfg.debugHitbox;
-        btnWireframe.style.background = isDebug ? '#06b6d4' : 'rgba(6, 182, 212, 0.2)';
-        btnWireframe.style.color = isDebug ? '#000' : '#38bdf8';
-        btnWireframe.textContent = isDebug ? '👁️ ĐANG HIỆN KHUNG DÂY (Bấm tắt)' : '👁️ Bật Khung Dây Hitbox';
-      }
-
-      const glassChk = document.getElementById('jarGlassRealismCheck');
-      if (glassChk) glassChk.checked = cfg.glassRealism !== false;
-      const clipChk = document.getElementById('jarClipGiftsCheck');
-      if (clipChk) clipChk.checked = cfg.clipGiftsToJar !== false;
-
-      const rxVal = hb.radiusX !== undefined ? hb.radiusX : 0.315;
-      const sliderRx = document.getElementById('hitboxRxSlider');
-      if (sliderRx) sliderRx.value = rxVal;
-      const lblRx = document.getElementById('labelHitboxRx');
-      if (lblRx) lblRx.textContent = (rxVal * 100).toFixed(1) + '%';
-
-      const ryVal = hb.radiusY !== undefined ? hb.radiusY : 0.24;
-      const sliderRy = document.getElementById('hitboxRySlider');
-      if (sliderRy) sliderRy.value = ryVal;
-      const lblRy = document.getElementById('labelHitboxRy');
-      if (lblRy) lblRy.textContent = (ryVal * 100).toFixed(1) + '%';
-
-      const cyVal = hb.centerY !== undefined ? hb.centerY : 0.58;
-      const sliderCy = document.getElementById('hitboxCySlider');
-      if (sliderCy) sliderCy.value = cyVal;
-      const lblCy = document.getElementById('labelHitboxCy');
-      if (lblCy) lblCy.textContent = (cyVal * 100).toFixed(1) + '%';
-
-      const mouthYVal = hb.mouthY !== undefined ? hb.mouthY : 0.12;
-      const sliderMouthY = document.getElementById('hitboxMouthYSlider');
-      if (sliderMouthY) sliderMouthY.value = mouthYVal;
-      const lblMouthY = document.getElementById('labelHitboxMouthY');
-      if (lblMouthY) lblMouthY.textContent = (mouthYVal * 100).toFixed(1) + '%';
-
-      const neckWVal = hb.neckWidth !== undefined ? hb.neckWidth : 0.38;
-      const sliderNeckW = document.getElementById('hitboxNeckWSlider');
-      if (sliderNeckW) sliderNeckW.value = neckWVal;
-      const lblNeckW = document.getElementById('labelHitboxNeckW');
-      if (lblNeckW) lblNeckW.textContent = (neckWVal * 100).toFixed(1) + '%';
-
-      const neckHVal = hb.neckHeight !== undefined ? hb.neckHeight : 0.20;
-      const sliderNeckH = document.getElementById('hitboxNeckHSlider');
-      if (sliderNeckH) sliderNeckH.value = neckHVal;
-      const lblNeckH = document.getElementById('labelHitboxNeckH');
-      if (lblNeckH) lblNeckH.textContent = (neckHVal * 100).toFixed(1) + '%';
-
-      const offXVal = hb.offsetX || 0;
-      const sliderOffX = document.getElementById('hitboxOffsetXSlider');
-      if (sliderOffX) sliderOffX.value = offXVal;
-      const lblOffX = document.getElementById('labelHitboxOffsetX');
-      if (lblOffX) lblOffX.textContent = `${offXVal}px`;
-
-      const offYVal = hb.offsetY || 0;
-      const sliderOffY = document.getElementById('hitboxOffsetYSlider');
-      if (sliderOffY) sliderOffY.value = offYVal;
-      const lblOffY = document.getElementById('labelHitboxOffsetY');
-      if (lblOffY) lblOffY.textContent = `${offYVal}px`;
-    }
-    
-    // --- ĐIỀU KHIỂN KHUNG LÒNG HŨ (HITBOX TUNER) & ĐỒ HỌA THỦY TINH 3D ---
-    async function toggleDebugHitbox() {
-      const newVal = !currentJarConfig.debugHitbox;
-      currentJarConfig.debugHitbox = newVal;
-      applyJarConfigToUI(currentJarConfig);
-      await saveJarConfigPartial({ debugHitbox: newVal });
     }
 
-    async function toggleGlassRealism(checked) {
-      currentJarConfig.glassRealism = checked;
-      await saveJarConfigPartial({ glassRealism: checked });
-    }
-
-    async function toggleClipGiftsToJar(checked) {
-      currentJarConfig.clipGiftsToJar = checked;
-      await saveJarConfigPartial({ clipGiftsToJar: checked });
-    }
-
-    async function setHitboxShapePreset(shape) {
-      if (!currentJarConfig.hitbox) currentJarConfig.hitbox = {};
-      currentJarConfig.hitbox.shape = shape;
-
-      if (shape === 'sphere') {
-        currentJarConfig.hitbox.radiusX = 0.315;
-        currentJarConfig.hitbox.radiusY = 0.24;
-        currentJarConfig.hitbox.centerY = 0.58;
-        currentJarConfig.hitbox.mouthY = 0.12;
-        currentJarConfig.hitbox.neckWidth = 0.38;
-        currentJarConfig.hitbox.neckHeight = 0.20;
-      } else if (shape === 'bottle') {
-        currentJarConfig.hitbox.radiusX = 0.28;
-        currentJarConfig.hitbox.radiusY = 0.26;
-        currentJarConfig.hitbox.centerY = 0.62;
-        currentJarConfig.hitbox.mouthY = 0.10;
-        currentJarConfig.hitbox.neckWidth = 0.26;
-        currentJarConfig.hitbox.neckHeight = 0.26;
-      } else if (shape === 'cylinder') {
-        currentJarConfig.hitbox.radiusX = 0.32;
-        currentJarConfig.hitbox.radiusY = 0.30;
-        currentJarConfig.hitbox.centerY = 0.56;
-        currentJarConfig.hitbox.mouthY = 0.12;
-        currentJarConfig.hitbox.neckWidth = 0.54;
-        currentJarConfig.hitbox.neckHeight = 0.15;
-      }
-      currentJarConfig.hitbox.offsetX = 0;
-      currentJarConfig.hitbox.offsetY = 0;
-
-      applyJarConfigToUI(currentJarConfig);
-      await saveJarConfigPartial({ hitbox: currentJarConfig.hitbox });
-    }
-
-    let hitboxDebounceTimer = null;
-    function updateHitboxSlider(field, val) {
-      if (!currentJarConfig.hitbox) currentJarConfig.hitbox = {};
-      currentJarConfig.hitbox[field] = val;
-
-      if (field === 'radiusX') document.getElementById('labelHitboxRx').textContent = (val * 100).toFixed(1) + '%';
-      else if (field === 'radiusY') document.getElementById('labelHitboxRy').textContent = (val * 100).toFixed(1) + '%';
-      else if (field === 'centerY') document.getElementById('labelHitboxCy').textContent = (val * 100).toFixed(1) + '%';
-      else if (field === 'mouthY') document.getElementById('labelHitboxMouthY').textContent = (val * 100).toFixed(1) + '%';
-      else if (field === 'neckWidth') document.getElementById('labelHitboxNeckW').textContent = (val * 100).toFixed(1) + '%';
-      else if (field === 'neckHeight') document.getElementById('labelHitboxNeckH').textContent = (val * 100).toFixed(1) + '%';
-      else if (field === 'offsetX') document.getElementById('labelHitboxOffsetX').textContent = `${val}px`;
-      else if (field === 'offsetY') document.getElementById('labelHitboxOffsetY').textContent = `${val}px`;
-
-      clearTimeout(hitboxDebounceTimer);
-      hitboxDebounceTimer = setTimeout(async () => {
-        await saveJarConfigPartial({ hitbox: currentJarConfig.hitbox });
-      }, 100);
-    }
-    
     function switchJarTab(tab) {
-      const tabs = ['actions', 'position', 'sizes', 'styles', 'settings'];
+      const tabs = ['actions', 'position', 'sizes', 'settings'];
       tabs.forEach(t => {
         const btn = document.getElementById(`tabBtnJar${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (btn) {
@@ -3923,10 +3368,21 @@
 
     
     // --- CÁC HÀM ĐIỀU KHIỂN HŨ MỚI (DROP MODE, SIZES, CHROMA, V.V.) ---
-    function setDropMode(mode) {
-      document.getElementById('dropModeStraight').classList.toggle('active', mode === 'straight');
-      document.getElementById('dropModeShower').classList.toggle('active', mode === 'shower');
-      saveJarSettingsField('dropMode', mode);
+    const jarDropChoices = document.querySelectorAll('#jarTabPosition [data-drop-field]');
+
+    function renderJarDropOptions(config) {
+      for (const button of jarDropChoices) {
+        const { dropField, dropValue } = button.dataset;
+        button.setAttribute('aria-pressed', String(config[dropField] === dropValue));
+      }
+    }
+
+    for (const button of jarDropChoices) {
+      button.addEventListener('click', () => {
+        const { dropField, dropValue } = button.dataset;
+        renderJarDropOptions({ ...currentJarConfig, [dropField]: dropValue });
+        saveJarSettingsField(dropField, dropValue);
+      });
     }
 
     function updateFlipSpeedLabel(input) {
@@ -3935,9 +3391,10 @@
       input.setAttribute('aria-valuetext', value + ' lần');
     }
 
-    function updateFallSpeed(val) {
-      document.getElementById('labelFallSpeed').textContent = `${val}x`;
-      saveJarSettingsField('fallSpeed', Number(val));
+    function renderFallSpeed(input) {
+      const speed = input.valueAsNumber.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+      document.getElementById('labelFallSpeed').value = speed + '×';
+      input.setAttribute('aria-valuetext', speed + ' lần');
     }
 
     function updateGravity(val) {
@@ -3962,24 +3419,14 @@
       types.forEach(item => {
         const slider = document.getElementById(`jarGiftSize${item.type}Slider`);
         const baseR = slider ? parseInt(slider.value) || item.defaultBase : item.defaultBase;
-        const realR = Math.max(4, Math.round(baseR * global));
+        const realR = Math.max(5, Math.round(baseR * global));
         const realDiam = realR * 2;
 
         const lblBase = document.getElementById(`labelGiftSize${item.type}`);
         if (lblBase) lblBase.textContent = `${baseR}px`;
 
         const lblDiam = document.getElementById(`giftRealDiam${item.type}`);
-        if (lblDiam) lblDiam.textContent = `Ø ${realDiam}px`;
-
-        const lblRealR = document.getElementById(`giftRealRadius${item.type}`);
-        if (lblRealR) lblRealR.textContent = `Bán kính thực: ${realR}px`;
-
-        const previewCircle = document.getElementById(`giftPreviewCircle${item.type}`);
-        if (previewCircle) {
-          const displayPx = Math.min(52, Math.max(12, realDiam));
-          previewCircle.style.width = `${displayPx}px`;
-          previewCircle.style.height = `${displayPx}px`;
-        }
+        if (lblDiam) lblDiam.textContent = "Đường kính hiển thị " + realDiam + " px";
       });
     }
 
@@ -4058,15 +3505,6 @@ async function setJarPositionPreset(x, y, scale) {
       }, 200);
     }
 
-    // Chọn điểm xuất phát rơi quà (Drop origin)
-    async function setDropOrigin(origin) {
-      document.getElementById('dropOriginTop').classList.toggle('active', origin === 'top');
-      document.getElementById('dropOriginMiddle').classList.toggle('active', origin === 'middle');
-      document.getElementById('dropOriginMouth').classList.toggle('active', origin === 'mouth');
-
-      await saveJarConfigPartial({ dropOrigin: origin });
-    }
-
     let spreadTimer = null;
     function updateDropSpread(val) {
       document.getElementById('labelDropSpread').textContent = `${Math.round(val * 100)}%`;
@@ -4074,54 +3512,6 @@ async function setJarPositionPreset(x, y, scale) {
       spreadTimer = setTimeout(() => {
         saveJarConfigPartial({ dropSpread: Number(val) });
       }, 250);
-    }
-
-    // Chọn mẫu hũ ảnh tùy chỉnh
-    async function setJarStyleCustom(url, aspect = 'square') {
-      const isFishbowl = url.includes('fishbowl');
-      const cardFishbowl = document.getElementById('styleCardFishbowl');
-      if (cardFishbowl) cardFishbowl.classList.toggle('active', isFishbowl);
-      const cardCustom = document.getElementById('styleCardCustom');
-      if (cardCustom) cardCustom.classList.toggle('active', !isFishbowl);
-
-      const overlay = isFishbowl ? '/builtin/jar/iridescent_fishbowl_front_overlay.png' : '';
-      await saveJarConfigPartial({
-        style: isFishbowl ? 'fishbowl' : 'custom_image',
-        customJarImage: url,
-        frontOverlayImage: overlay,
-        jarAspect: aspect
-      });
-    }
-
-    // Upload file mẫu hũ mới từ ảnh máy tính
-    async function uploadJarSkinFile(input) {
-      if (!input.files || input.files.length === 0) return;
-      const file = input.files[0];
-      const formData = new FormData();
-      formData.append('jarSkin', file);
-
-      try {
-        const res = await fetch('/api/jar/upload-jar-skin', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-        if (data.success) {
-          alert('✅ Đã tải lên và áp dụng Mẫu Hũ Mới từ ảnh thành công!');
-          ['mason', 'diamond', 'fishbowl', 'chest'].forEach(s => {
-            const card = document.getElementById(`styleCard${s.charAt(0).toUpperCase() + s.slice(1)}`);
-            if (card) card.classList.remove('active');
-          });
-          const cardTikLive = document.getElementById('styleCardTikLive');
-          
-          const cardCustom = document.getElementById('styleCardCustom');
-          if (cardCustom) cardCustom.classList.add('active');
-        } else {
-          alert('Lỗi: ' + data.error);
-        }
-      } catch (err) {
-        alert('Lỗi tải ảnh mẫu hũ: ' + err.message);
-      }
     }
 
     function startJarPreview() {
@@ -4150,6 +3540,7 @@ async function setJarPositionPreset(x, y, scale) {
         jarInventoryRows.delete(key);
       }
       for (const { key, name, count, queued } of inventory) {
+        addGiftSizeOption(key, name);
         let entry = jarInventoryRows.get(key);
         if (!entry) {
           const row = document.createElement('li');
@@ -4242,7 +3633,7 @@ async function setJarPositionPreset(x, y, scale) {
         throw new Error('Studio trả về dữ liệu không hợp lệ. Hãy tải lại trang và thử lại.');
       }
       if (!response.ok || !data?.success) {
-        if (endpoint === 'action' && ['assemble', 'clear_shards'].includes(payload?.action) &&
+        if (endpoint === 'action' && ['assemble', 'clear_shards', 'recall'].includes(payload?.action) &&
             response.status === 400 && data?.error === 'Thao tác hũ không hợp lệ') {
           throw new Error('Máy chủ Studio chưa nạp thao tác này. Hãy khởi động lại Studio rồi thử lại.');
         }
@@ -4265,7 +3656,7 @@ async function setJarPositionPreset(x, y, scale) {
     }
 
     async function triggerJarAction(action, intensity = 1) {
-      if (action === 'flip') await jarSaveQueue;
+      if (action === 'flip' || action === 'recall') await jarSaveQueue;
       return sendJarCommand('action', { action, intensity }, () => 'Đã gửi thao tác đến nguồn hũ.');
     }
 
@@ -4294,12 +3685,16 @@ async function setJarPositionPreset(x, y, scale) {
     }
 
     const giftActionLabels = {
-      shake: 'Rung hũ', crack: 'Làm nứt', flip: 'Lật đổ', burst: 'Làm vỡ hũ',
+      shake: 'Rung hũ', crack: 'Làm nứt', flip: 'Lật đổ', recall: 'Hút quà lớn', burst: 'Làm vỡ hũ',
       assemble: 'Ráp hũ mới', clear_shards: 'Dọn mảnh vỡ', clear: 'Dọn quà', reset: 'Đặt lại mục tiêu'
     };
     const giftActionForm = document.getElementById('jarGiftActionForm');
     const actionGiftSelect = document.getElementById('jarActionGiftSelect');
     const actionSelect = document.getElementById('jarGiftActionSelect');
+    const giftSizeForm = document.getElementById('jarGiftSizeForm');
+    const sizeGiftSelect = document.getElementById('jarSizeGiftSelect');
+    const giftRadius = document.getElementById('jarGiftRadius');
+    const sizeGiftKeys = new Set();
     let renderedGiftActions;
     let giftActionSaveQueue = Promise.resolve();
 
@@ -4312,14 +3707,50 @@ async function setJarPositionPreset(x, y, scale) {
         const id = String(gift.id ?? '').trim();
         const key = id && id !== 'custom' ? 'id:' + id : 'name:' + name.normalize('NFC').toLocaleLowerCase('vi');
         if (options.has(key)) continue;
-        const option = new Option(name + ' (' + gift.coins + ' xu)', key);
+        const label = name + ' (' + gift.coins + ' xu)';
+        const option = new Option(label, key);
         option.dataset.giftName = name;
         options.set(key, option);
+        addGiftSizeOption(key, name, label);
       }
       actionGiftSelect.replaceChildren(new Option('Chọn quà TikTok', ''), ...options.values());
       if (options.has(selected)) actionGiftSelect.value = selected;
       updateGiftActionSelection();
     }
+
+    function addGiftSizeOption(key, name, label = name) {
+      if (!key || !name || sizeGiftKeys.has(key)) return;
+      const option = new Option(label, key);
+      option.dataset.giftName = name;
+      sizeGiftSelect.add(option);
+      sizeGiftKeys.add(key);
+    }
+
+    function syncGiftSizeSelection(config, updateInput = document.activeElement !== giftRadius) {
+      for (const [key, rule] of Object.entries(config.giftSizeOverrides || {})) {
+        addGiftSizeOption(key, rule?.name);
+      }
+      if (updateInput) giftRadius.value = config.giftSizeOverrides?.[sizeGiftSelect.value]?.radius ?? '';
+    }
+
+    sizeGiftSelect.addEventListener('change', () => syncGiftSizeSelection(currentJarConfig, true));
+    giftSizeForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const option = sizeGiftSelect.selectedOptions[0];
+      if (!option?.value) return;
+      const radius = giftRadius.value === '' ? null : giftRadius.valueAsNumber;
+      const button = giftSizeForm.querySelector('button');
+      button.disabled = true;
+      try {
+        await sendJarCommand('gift-size', { giftKey: option.value, giftName: option.dataset.giftName, radius }, ({ config }) => {
+          currentJarConfig = config;
+          syncGiftSizeSelection(config, true);
+          return radius === null ? 'Đã dùng lại kích thước theo nhóm xu.' : 'Đã lưu kích thước quà.';
+        }, 'jarGiftSizeFeedback');
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     function updateGiftActionSelection() {
       actionSelect.value = currentJarConfig.giftActions?.[actionGiftSelect.value]?.action || '';
@@ -4403,96 +3834,6 @@ async function setJarPositionPreset(x, y, scale) {
       const action = actionSelect.value;
       updateGiftActionRule({ giftKey, giftName, action }, giftActionForm.querySelector('button'), 'Đã gán thao tác cho ' + giftName + '.');
     });
-
-    async function setJarStyle(style) {
-      ['mason', 'diamond', 'fishbowl', 'chest'].forEach(s => {
-        const card = document.getElementById(`styleCard${s.charAt(0).toUpperCase() + s.slice(1)}`);
-        if (card) card.classList.toggle('active', s === style);
-      });
-      await saveJarConfigPartial({ style });
-    }
-
-    async function loadJarDecorList() {
-      const container = document.getElementById('decorThumbsList');
-      if (!container) return;
-      try {
-        const res = await fetch('/api/jar/decor-list');
-        const data = await res.json();
-        container.innerHTML = '';
-
-        // Nút xoá decor (không dùng decor)
-        const noneThumb = document.createElement('div');
-        noneThumb.className = `decor-thumb ${!currentJarConfig.decorImage ? 'active' : ''}`;
-        noneThumb.title = 'Không dùng ảnh decor';
-        noneThumb.innerHTML = '<span style="font-size: 1.2rem; color: #94a3b8;">🚫</span>';
-        noneThumb.onclick = () => selectDecor('');
-        container.appendChild(noneThumb);
-
-        if (data.success && Array.isArray(data.decors)) {
-          data.decors.forEach(d => {
-            const thumb = document.createElement('div');
-            thumb.className = `decor-thumb ${currentJarConfig.decorImage === d.url ? 'active' : ''}`;
-            thumb.title = d.name;
-            thumb.innerHTML = `<img src="${d.url}" alt="${d.name}">`;
-            thumb.onclick = () => selectDecor(d.url);
-            container.appendChild(thumb);
-          });
-        }
-      } catch (_) {}
-    }
-
-    async function selectDecor(url) {
-      currentJarConfig.decorImage = url;
-      await saveJarConfigPartial({ decorImage: url });
-      loadJarDecorList();
-    }
-
-    async function uploadDecorFile(input) {
-      if (!input.files || input.files.length === 0) return;
-      const file = input.files[0];
-      const formData = new FormData();
-      formData.append('decor', file);
-
-      try {
-        const res = await fetch('/api/jar/upload-decor', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-        if (data.success) {
-          alert('✅ Đã tải lên ảnh Decor thành công và dán lên Hũ!');
-          await loadJarDecorList();
-        } else {
-          alert('Lỗi: ' + data.error);
-        }
-      } catch (err) {
-        alert('Lỗi tải ảnh: ' + err.message);
-      }
-    }
-
-    async function updateJarDecorPos(pos) {
-      await saveJarConfigPartial({ decorPosition: pos });
-    }
-
-    let decorScaleTimer = null;
-    function updateJarDecorScale(val) {
-      const lbl = document.getElementById('labelDecorScale');
-      if (lbl) lbl.textContent = Math.round(val * 100) + '%';
-      clearTimeout(decorScaleTimer);
-      decorScaleTimer = setTimeout(() => {
-        saveJarConfigPartial({ decorScale: Number(val) });
-      }, 250);
-    }
-
-    let decorOpacityTimer = null;
-    function updateJarDecorOpacity(val) {
-      const lbl = document.getElementById('labelDecorOpacity');
-      if (lbl) lbl.textContent = Math.round(val * 100) + '%';
-      clearTimeout(decorOpacityTimer);
-      decorOpacityTimer = setTimeout(() => {
-        saveJarConfigPartial({ decorOpacity: Number(val) });
-      }, 250);
-    }
 
     let soundVolTimer = null;
     function updateJarSoundVol(val) {

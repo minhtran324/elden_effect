@@ -1,0 +1,66 @@
+body[data-studio-page="soundboard"] { margin: 0; }
+[data-studio-page="admin"][data-view="sounds"] :is(.footer-bar, #headerAutoSaveTag) { display: none; }
+.soundboard { max-width: 720px; margin: 0 auto; padding: 20px; }
+.soundboard-header, .sound-library-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.soundboard-header { padding-bottom: 14px; border-bottom: 1px solid var(--studio-line); }
+.soundboard-header h1, .sound-library h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.sound-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 7px 12px; border: 1px solid var(--studio-line);
+  border-radius: 8px; color: var(--studio-text); background: var(--studio-raised);
+  font: inherit; font-size: .84rem; font-weight: 650; text-decoration: none; cursor: pointer;
+}
+.sound-button:hover:not(:disabled) { border-color: var(--studio-blue); }
+.sound-button:disabled { opacity: .48; cursor: default; }
+.sound-primary { border-color: var(--studio-blue); background: var(--studio-blue); color: #14203b; }
+.sound-stop::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: currentColor; }
+.sound-status { margin: 12px 0; color: var(--studio-muted); font-size: .81rem; }
+.sound-status[data-error="true"] { color: var(--studio-danger); }
+.sound-status:empty { display: none; }
+.sound-pad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr)); gap: 8px; }
+.sound-pad {
+  position: relative; min-height: 86px; min-width: 0; padding: 29px 12px 12px;
+  border: 1px solid var(--studio-line); border-radius: 9px; background: var(--studio-panel);
+  color: var(--studio-text); font: inherit; font-size: .88rem; font-weight: 650;
+  text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.sound-pad::before {
+  content: ''; position: absolute; top: 12px; left: 12px;
+  border: 5px solid transparent; border-right: 0; border-left: 8px solid var(--studio-blue);
+}
+.sound-pad kbd { position: absolute; top: 8px; right: 10px; color: var(--studio-muted); font: inherit; font-size: .73rem; }
+.sound-pad:hover { background: var(--studio-raised); }
+.sound-pad[data-playing="true"] { border-color: var(--studio-green); background: #203a3d; }
+.sound-pad[data-playing="true"]::before { border-left-color: var(--studio-green); }
+.sound-empty { padding: 16px; background: var(--studio-panel); border: 1px solid var(--studio-line); border-radius: 9px; color: var(--studio-muted); font-size: .86rem; }
+.sound-empty p { margin: 0 0 12px; }
+.sound-library { padding: 18px; background: var(--studio-panel); border: 1px solid var(--studio-line); border-radius: 12px; }
+.sound-library-heading { margin-bottom: 16px; }
+.sound-upload, .sound-editor {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 8px; align-items: end;
+}
+.sound-upload label, .sound-editor label { display: grid; min-width: 0; gap: 5px; font-size: .76rem; color: var(--studio-muted); }
+.sound-upload input, .sound-editor input { width: 100%; min-width: 0; box-sizing: border-box; }
+.sound-upload input[type="file"] { color: var(--studio-muted); font: inherit; }
+.sound-upload input::file-selector-button {
+  margin-right: 8px; padding: 4px 6px; border: 1px solid var(--studio-line); border-radius: 5px;
+  color: var(--studio-text); background: var(--studio-raised); font: inherit; cursor: pointer;
+}
+.sound-editor input[type="range"] { min-height: 36px; accent-color: var(--studio-blue); }
+.sound-editor label span { display: flex; justify-content: space-between; gap: 6px; }
+.sound-editor output { color: var(--studio-blue); font-variant-numeric: tabular-nums; }
+.sound-library-list { display: grid; gap: 8px; margin-top: 14px; }
+.sound-editor { padding: 10px; border: 1px solid var(--studio-line); border-radius: 8px; background: var(--studio-deep); }
+.sound-editor-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.sound-editor-actions button[data-danger] { color: var(--studio-danger); }
+@media (max-width: 710px) {
+  .sound-upload, .sound-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sound-upload > button, .sound-editor-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 390px) {
+  .soundboard, .sound-library { padding: 14px; }
+  .sound-upload { grid-template-columns: minmax(0, 1fr); }
+}

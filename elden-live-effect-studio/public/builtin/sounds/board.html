@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EldenEffect · Bảng âm thanh</title>
+  <link rel="icon" href="/brand/elden-media.png" type="image/png">
+  <link rel="stylesheet" href="/studio-ui.css">
+  <link rel="stylesheet" href="/builtin/sounds/sounds.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/builtin/sounds/sounds.js" defer></script>
+</head>
+<body data-studio-page="soundboard">
+  <main class="soundboard" data-soundboard>
+    <header class="soundboard-header">
+      <h1>Bảng âm thanh</h1>
+      <button class="sound-button sound-stop" type="button" data-sound-stop disabled>Dừng</button>
+    </header>
+    <p class="sound-status" data-sound-status role="status">Đang nạp âm thanh…</p>
+    <div class="sound-pad-grid" data-sound-list></div>
+    <div class="sound-empty" data-sound-empty hidden>
+      <p>Thêm hiệu ứng trong Studio để tạo nút phát.</p>
+      <a class="sound-button sound-primary" href="/admin.html?view=sounds" target="_blank" rel="noopener">Mở quản lý âm thanh</a>
+    </div>
+  </main>
+</body>
+</html>

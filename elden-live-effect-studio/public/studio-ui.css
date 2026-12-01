@@ -34,6 +34,12 @@
   outline-offset: 3px;
 }
 [data-studio-page] [hidden] { display: none !important; }
+.desktop-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.studio-home .desktop-shortcuts { margin: 14px 0 0; }
+.desktop-shortcuts .btn { min-height: 36px; }
+.desktop-shortcuts [role="status"] { margin: 0; color: var(--studio-green); font-size: .8rem; }
+.desktop-shortcuts [data-error="true"] { color: var(--studio-danger); }
+.desktop-shortcuts [role="status"]:empty { display: none; }
 .studio-header {
   display: flex;
   align-items: center;

@@ -662,6 +662,7 @@
     let goalBurstTimer;
     let assembly;
     let flipAnimation;
+    let recallAnimation;
     let shakeAnimation;
     let pendingBreak;
     let bannerTimer;
@@ -684,7 +685,7 @@
     });
     let lastClink = -Infinity;
     // Tính bán kính hiển thị và va chạm theo xu & cài đặt kích thước
-    function getGiftRadius(coins) {
+    function getGiftRadius({ coins, key }) {
       const global = Number(jarConfig.giftScaleGlobal) || 1.0;
       const numCoins = Number(coins) || 1;
       let baseR = 15;
@@ -697,6 +698,8 @@
       } else {
         baseR = Number(jarConfig.giftSizeVIP) || 48;
       }
+      const override = jarConfig.giftSizeOverrides?.[key]?.radius;
+      if (Number.isInteger(override) && override >= 5 && override <= 90) baseR = override;
       return Math.max(5, Math.round(baseR * global));
     }
 
@@ -704,7 +707,7 @@
       const { mouthY, bowlCx, bowlCy, bowlRy } = jarGeometry;
       for (const body of giftBodies) {
         const previous = body.giftData.radius;
-        const radius = getGiftRadius(body.giftData.coins);
+        const radius = getGiftRadius(body.giftData);
         if (radius === previous) continue;
         const ratio = radius / previous;
         Body.scale(body, ratio, ratio);
@@ -729,6 +732,7 @@
       const capacity = Math.max(1, Math.floor(Number(jarConfig.giftCapacity) || 600));
       while (giftBodies.length > capacity - room) {
         const body = giftBodies.shift();
+        forgetRecallGift(body);
         releasedJarGifts.delete(body);
         if (!airborneGifts.delete(body)) World.remove(engine.world, body);
         adjustGiftInventory(body.giftData, -1, 0);
@@ -784,28 +788,38 @@
       adjustGiftInventory(gift, 0, gift.count);
     }
 
+    function giftFallSpeed(config = jarConfig) {
+      return Math.max(.1, Math.min(2.5, Number(config.fallSpeed) || 1));
+    }
+
+    function giftFallPace(config = jarConfig) {
+      const speed = giftFallSpeed(config);
+      const gravity = Math.max(.1, Number(config.gravity) || 1);
+      return Math.sqrt(speed * gravity * Math.min(1, speed / .5));
+    }
+
     function spawnPendingGifts(now) {
       if (!pendingDrops.length || jarState.isFlipped || pendingBreak || assembly) return;
       const shower = jarConfig.dropMode === 'shower';
-      const fallSpeed = Math.max(0.5, Math.min(2.5, Number(jarConfig.fallSpeed) || 1));
+      const fallSpeed = giftFallSpeed();
+      const pace = giftFallPace();
       if (!nextDropAt) nextDropAt = now;
 
       for (let spawned = 0; spawned < 6 && pendingDrops.length && now >= nextDropAt; spawned++) {
         const batch = pendingDrops[0];
         const { data } = batch;
         const { mouthY, bowlCx, neckW } = jarGeometry;
-        const radius = getGiftRadius(data.coins);
+        const radius = getGiftRadius(data);
         const origin = jarConfig.dropOrigin;
         const spawnY = origin === 'mouth' ? mouthY - radius - 12 :
-          origin === 'middle' ? Math.min(mouthY - radius - 12, height * 0.35) : -radius - 3;
+          origin === 'middle' ? Math.min(mouthY - radius - 12, height * 0.35) : -radius * .55;
         const spread = shower ? neckW * Number(jarConfig.dropSpread ?? 0.35) : 10;
         const x = bowlCx + (Math.random() - 0.5) * spread;
         const entryY = mouthY - radius - 16;
         const distance = entryY - spawnY;
-        const pace = Math.sqrt(fallSpeed * (Number(jarConfig.gravity) || 1));
         const arrival = distance > 0 ? {
           x, y: spawnY, distance, start: now,
-          duration: Math.max(100, 1100 * Math.sqrt(distance / height) / pace),
+          duration: Math.max(85, 745 * Math.sqrt(distance / height) / pace),
           spin: (Math.random() - 0.5) * 3.5
         } : null;
 
@@ -831,7 +845,8 @@
           spawnSparkleDust(x, Math.max(0, spawnY), data.coins);
         }
         if (--batch.remaining === 0) pendingDrops.shift();
-        const gap = Math.max(12, (shower ? 23 : 35) / Math.sqrt(fallSpeed) / (queuedGiftCount >= 25 ? 1.5 : 1));
+        else if (pendingDrops.length > 1) pendingDrops.push(pendingDrops.shift());
+        const gap = Math.max(9, (shower ? 16 : 24) / Math.sqrt(Math.max(1, fallSpeed)) / (queuedGiftCount >= 25 ? 1.65 : 1));
         nextDropAt = Math.max(nextDropAt + gap, now - gap * 3);
         if (jarState.isFlipped || pendingBreak || assembly) break;
       }
@@ -851,7 +866,7 @@
           body.giftData.arrival = null;
           World.add(engine.world, body);
           const velocity = flight.distance / flight.duration * (1000 / 60) * 1.58;
-          Body.setVelocity(body, { x: (jarGeometry.bowlCx - flight.x) * .018, y: Math.min(13, velocity) });
+          Body.setVelocity(body, { x: (jarGeometry.bowlCx - flight.x) * .018, y: Math.min(17, velocity) });
           Body.setAngularVelocity(body, flight.spin * .025);
         }
       }
@@ -863,7 +878,7 @@
     function triggerAction(payload) {
       const action = payload.action;
       if (!jarConfig.enabled && !['clear', 'remove_gift_type', 'reset'].includes(action)) return;
-      if ((jarState.isFlipped || jarState.isBurst || pendingBreak) && ['shake', 'crack', 'flip', 'burst'].includes(action)) return;
+      if ((jarState.isFlipped || jarState.isBurst || pendingBreak) && ['shake', 'crack', 'flip', 'recall', 'burst'].includes(action)) return;
       const intensity = Math.max(0.1, Math.min(2, Number(payload.intensity) || 1));
 
       switch (action) {
@@ -877,6 +892,10 @@
         case 'flip':
           // 3. Lật hũ (Xả toàn bộ quà dốc ngược 180 độ)
           flipJarAndDump();
+          break;
+
+        case 'recall':
+          recallLargestGifts();
           break;
 
         case 'burst':
@@ -938,7 +957,7 @@
     function wakeJarGifts() {
       const inside = new Set();
       for (const body of giftBodies) {
-        if (releasedJarGifts.has(body)) continue;
+        if (releasedJarGifts.has(body) || airborneGifts.has(body)) continue;
         if (!isInsideCavity(jarPoint(body.position, jarPose, true), currentCavityPoints)) continue;
         Matter.Sleeping.set(body, false);
         inside.add(body);
@@ -977,6 +996,126 @@
         start: performance.now(), from: jarPose, raised, tilted, carried: wakeJarGifts(),
         liftEnd, tipEnd: liftEnd + 590 / speed
       };
+    }
+
+    function recallLargestGifts() {
+      const { cx, cy, bowlCy, bowlCx, bowlRx, bowlRy, w, wallThickness } = jarGeometry;
+      const candidates = giftBodies.filter(body => !airborneGifts.has(body) && body.position.y <= height &&
+        (body.isSleeping || body.position.y >= bowlCy) &&
+        !isInsideCavity(jarPoint(body.position, jarPose, true), currentCavityPoints));
+      candidates.sort((a, b) => b.giftData.coins - a.giftData.coins || b.giftData.radius - a.giftData.radius);
+      const targets = candidates.slice(0, 3);
+      if (!targets.length) return;
+
+      const direction = cx > width * .56 ? -1 : 1;
+      const raised = { x: width * .5 - cx, y: height * .43 - cy, angle: 0 };
+      const turned = { x: raised.x + direction * Math.min(w * .07, 18), y: raised.y, angle: direction * Math.PI };
+      const speed = Math.max(.5, Math.min(2, Number(jarConfig.flipSpeed) || 1));
+      const liftEnd = reducedMotion.matches ? 420 : 610;
+      recallAnimation = {
+        start: performance.now(), from: jarPose, raised, turned, liftEnd,
+        turnEnd: liftEnd + 500 / speed, holdDuration: 790 + (targets.length - 1) * 170,
+        held: new Map(), targets: new Map()
+      };
+      jarState.isFlipped = true;
+      shakeAnimation = undefined;
+
+      for (const body of wakeJarGifts()) holdRecallGift(body, jarPoint(body.position, jarPose, true));
+      targets.forEach((body, index) => {
+        const room = Math.max(0, Math.min(bowlRx * .48, bowlRx - body.giftData.radius - wallThickness));
+        recallAnimation.targets.set(body, {
+          delay: index * 170, local: { x: bowlCx + [0, -room, room][index], y: bowlCy - (index ? bowlRy * .2 : 0) }
+        });
+      });
+    }
+
+    function holdRecallGift(body, local = null) {
+      const held = { local, origin: { ...body.position }, angle: body.angle - (local ? jarPose.angle : 0) };
+      recallAnimation.held.set(body, held);
+      World.remove(engine.world, body);
+      return held;
+    }
+
+    function forgetRecallGift(body) {
+      recallAnimation?.held.delete(body);
+      recallAnimation?.targets.delete(body);
+    }
+
+    function finishRecall() {
+      const { held } = recallAnimation;
+      recallAnimation = undefined;
+      jarState.isFlipped = false;
+      placeJar(restPose, false);
+      for (const [body, gift] of held) {
+        Body.setPosition(body, gift.local || gift.origin);
+        Body.setAngle(body, gift.angle);
+        Body.setVelocity(body, { x: 0, y: 0 });
+        Body.setAngularVelocity(body, 0);
+        Matter.Sleeping.set(body, false);
+        if (gift.local) releasedJarGifts.delete(body);
+        updateGiftCollisionMask(body);
+        World.add(engine.world, body);
+      }
+      checkpointDirty = true;
+    }
+
+    function updateRecall(time) {
+      const motion = recallAnimation;
+      const elapsed = Math.max(0, time - motion.start);
+      let pose;
+      if (elapsed < motion.liftEnd) {
+        pose = mixPose(motion.from, motion.raised, elapsed / motion.liftEnd);
+      } else if (elapsed < motion.turnEnd) {
+        pose = mixPose(motion.raised, motion.turned, (elapsed - motion.liftEnd) / (motion.turnEnd - motion.liftEnd));
+      } else {
+        const returning = Math.max(0, elapsed - motion.turnEnd - motion.holdDuration);
+        if (returning >= 1050) {
+          finishRecall();
+          rebuildJarBodies();
+          updateGoal();
+          return;
+        }
+        pose = returning < 520 ? mixPose(motion.turned, motion.raised, returning / 520) :
+          mixPose(motion.raised, restPose, (returning - 520) / 530);
+      }
+      placeJar(pose, false);
+
+      for (const [body, target] of motion.targets) {
+        const progress = Math.min(1, (elapsed - motion.turnEnd - target.delay) / 730);
+        if (progress <= 0) continue;
+        const held = motion.held.get(body) || holdRecallGift(body);
+        if (progress >= 1) {
+          if (!held.local) {
+            held.local = target.local;
+            held.angle = body.angle - motion.turned.angle;
+            releasedJarGifts.delete(body);
+          }
+          continue;
+        }
+
+        const mouth = jarPoint({ x: jarGeometry.bowlCx, y: jarGeometry.mouthY });
+        const end = jarPoint(target.local);
+        const { x, y } = held.origin;
+        const throatY = mouth.y + body.giftData.radius * .35;
+        const ratio = progress < .76 ? progress / .76 : (progress - .76) / .24;
+        const ease = ratio * ratio * (3 - 2 * ratio);
+        if (progress < .76) {
+          const r = 1 - ease;
+          Body.setPosition(body, {
+            x: x + (mouth.x - x) * ease,
+            y: r ** 3 * y + 3 * r * r * ease * (y - 30) +
+              3 * r * ease * ease * (throatY + 28) + ease ** 3 * throatY
+          });
+        } else {
+          Body.setPosition(body, { x: mouth.x + (end.x - mouth.x) * ease, y: throatY + (end.y - throatY) * ease });
+        }
+        Body.setAngle(body, held.angle + progress * (body.id % 2 ? 1 : -1) * .95);
+      }
+      for (const [body, held] of motion.held) {
+        if (!held.local) continue;
+        Body.setPosition(body, jarPoint(held.local));
+        Body.setAngle(body, held.angle + pose.angle);
+      }
     }
 
     function releaseJarGift(body) {
@@ -1034,6 +1173,7 @@
     }
 
     function updateFlipGiftPhysics() {
+      if (recallAnimation) return;
       if (flipAnimation) {
         // Limit impulses from the rotating wall without changing the momentum of released gifts.
         for (const body of flipAnimation.carried) {
@@ -1058,6 +1198,10 @@
     }
 
     function updateJarMotion(time) {
+      if (recallAnimation) {
+        updateRecall(time);
+        return;
+      }
       if (flipAnimation) {
         const { start, from, raised, tilted, carried, liftEnd, tipEnd } = flipAnimation;
         const elapsed = Math.max(0, time - start);
@@ -1289,6 +1433,7 @@
       pendingBreak = undefined;
       if (assembly) glassShards = assembly.pieces;
       assembly = undefined;
+      if (recallAnimation) finishRecall();
       flipAnimation = undefined;
       shakeAnimation = undefined;
       jarState.isBurst = false;
@@ -1303,6 +1448,8 @@
       giftBodies = [];
       airborneGifts.clear();
       releasedJarGifts.clear();
+      recallAnimation?.held.clear();
+      recallAnimation?.targets.clear();
       pendingDrops.length = 0;
       queuedGiftCount = 0;
       restoredGiftBatches = [];
@@ -1320,6 +1467,7 @@
       const removed = [];
       for (const body of giftBodies) {
         if (body.giftData.key === key) {
+          forgetRecallGift(body);
           airborneGifts.delete(body);
           releasedJarGifts.delete(body);
           removed.push(body);
@@ -1944,6 +2092,7 @@
           const body = giftBodies[i];
           if (!body.giftData.retainedAfterBreak && body.position.y - body.giftData.radius > height + 40) {
             World.remove(engine.world, body);
+            forgetRecallGift(body);
             releasedJarGifts.delete(body);
             giftBodies.splice(i, 1);
             checkpointDirty = true;
@@ -2093,7 +2242,19 @@
       document.getElementById('stage-container').hidden = !jarConfig.enabled;
       AudioEngine.enabled = !previewMode && jarConfig.soundEnabled !== false;
       AudioEngine.volume = Number(jarConfig.soundVolume ?? 0.7);
-      engine.world.gravity.y = (Number(jarConfig.gravity) || 1) * (Number(jarConfig.fallSpeed) || 1);
+      engine.world.gravity.y = (Number(jarConfig.gravity) || 1) * giftFallSpeed();
+
+      const oldPace = giftFallPace(previous);
+      const newPace = giftFallPace();
+      if (oldPace !== newPace) {
+        const now = jarHiddenAt ?? performance.now();
+        for (const body of airborneGifts) {
+          const flight = body.giftData.arrival;
+          const progress = Math.max(0, Math.min(1, (now - flight.start) / flight.duration));
+          flight.duration = Math.max(85, flight.duration * oldPace / newPace);
+          flight.start = now - progress * flight.duration;
+        }
+      }
 
       if (!jarConfig.enabled && previous.enabled) {
         jarHiddenAt = performance.now();
@@ -2101,15 +2262,22 @@
       } else if (jarConfig.enabled && jarHiddenAt !== undefined) {
         const hiddenFor = performance.now() - jarHiddenAt;
         for (const body of airborneGifts) body.giftData.arrival.start += hiddenFor;
+        if (recallAnimation) recallAnimation.start += hiddenFor;
         jarHiddenAt = undefined;
         nextDropAt = 0;
       }
       const changed = (keys) => keys.some(key => JSON.stringify(previous[key]) !== JSON.stringify(jarConfig[key]));
-      if (!configReady || changed(['style', 'jarAspect', 'jarPosX', 'jarPosY', 'jarScale', 'hitbox', 'bounciness'])) rebuildJarBodies();
+      if (!configReady || changed(['style', 'jarAspect', 'jarPosX', 'jarPosY', 'jarScale', 'hitbox', 'bounciness'])) {
+        if (recallAnimation) finishRecall();
+        rebuildJarBodies();
+      }
       if (changed(['enableFloorAccumulation'])) {
         giftBodies.forEach(updateGiftCollisionMask);
       }
-      if (changed(['giftScaleGlobal', 'giftSizeSmall', 'giftSizeMedium', 'giftSizeLarge', 'giftSizeVIP'])) resizeActiveGiftBodies();
+      if (changed(['giftScaleGlobal', 'giftSizeSmall', 'giftSizeMedium', 'giftSizeLarge', 'giftSizeVIP', 'giftSizeOverrides'])) {
+        restoreGrid = undefined;
+        resizeActiveGiftBodies();
+      }
       if (changed(['giftCapacity', 'giftCapacityUnlimited'])) limitGiftBodies();
       checkpointDirty = true;
       if (changed(['bounciness'])) giftBodies.forEach(body => { body.restitution = Number(jarConfig.bounciness); });
@@ -2165,7 +2333,7 @@
 
     function getStoredGiftPosition(radius) {
       if (!restoreGrid) {
-        const smallest = Math.min(...restoredGiftBatches.map(batch => getGiftRadius(batch.data.coins)));
+        const smallest = Math.min(...restoredGiftBatches.map(batch => getGiftRadius(batch.data)));
         restoreGrid = {
           size: smallest * 2 + 2, col: 0, row: 0, floor: 0, inside: true
         };
@@ -2205,7 +2373,7 @@
         if (!saved && !batch) break;
 
         const data = saved?.data || batch.data;
-        const radius = getGiftRadius(data.coins);
+        const radius = getGiftRadius(data);
         const { x, y } = saved || getStoredGiftPosition(radius);
         limitGiftBodies(1);
         const body = createJarGift(data, x, y, radius, saved?.retained === true, saved?.angle);
