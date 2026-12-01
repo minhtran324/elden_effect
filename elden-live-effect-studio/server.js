@@ -33,6 +33,8 @@ const JAR_CONFIG_FILE = path.join(__dirname, 'jar_config.json');
 const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads', 'videos');
 const SOUND_DIR = path.join(__dirname, 'public', 'uploads', 'audio');
 const SOUND_LIBRARY_FILE = path.join(__dirname, 'soundboard.json');
+const SOUND_IMPORTS_FILE = path.join(__dirname, 'soundboard_imported.json');
+const BUNDLED_SOUND_LIBRARY = path.join(__dirname, 'public', 'builtin', 'sounds', 'library.json');
 const RENDER_DIR = path.join(UPLOADS_DIR, '.renders');
 const DECOR_DIR = path.join(__dirname, 'public', 'uploads', 'decor');
 const STICKERS_FILE = path.join(__dirname, 'jar_stickers.json');
@@ -501,6 +503,51 @@ function deleteSoundFile(file) {
   try { fs.rmSync(file, { force: true }); } catch (error) {
     console.warn('Không dọn được tệp âm thanh:', error.message);
   }
+}
+
+function importBundledSounds() {
+  if (!fs.existsSync(BUNDLED_SOUND_LIBRARY)) return;
+  const bundle = JSON.parse(fs.readFileSync(BUNDLED_SOUND_LIBRARY, 'utf8'));
+  const seen = new Set(fs.existsSync(SOUND_IMPORTS_FILE)
+    ? JSON.parse(fs.readFileSync(SOUND_IMPORTS_FILE, 'utf8')) : []);
+  const entries = readSounds();
+  const ids = new Set(entries.map(sound => sound.id));
+  const added = [];
+  const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+  let changed = false;
+
+  for (const { file, sha256, audio, sound } of bundle) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.mp3$/.test(file) || !/^[a-f0-9]{64}$/.test(sha256)) {
+      throw new Error('Thông tin tệp âm thanh chia sẻ không hợp lệ.');
+    }
+    const key = file + ':' + sha256;
+    if (seen.has(key)) continue;
+    const data = Buffer.from(audio, 'base64');
+    if (hash(data) !== sha256) throw new Error('Âm thanh chia sẻ không khớp mã kiểm tra.');
+
+    let destination = path.join(SOUND_DIR, file);
+    const localDiffers = fs.existsSync(destination) && hash(fs.readFileSync(destination)) !== sha256;
+    if (localDiffers) {
+      destination = path.join(SOUND_DIR, `shared-${sha256.slice(0, 16)}-${file}`);
+      if (fs.existsSync(destination) && hash(fs.readFileSync(destination)) !== sha256) {
+        throw new Error('Tên tệp âm thanh chia sẻ trùng với một tệp trên máy.');
+      }
+    }
+    if (!fs.existsSync(destination)) fs.writeFileSync(destination, data, { flag: 'wx' });
+    if (!localDiffers && sound && file === sound.id + '.mp3' && !ids.has(sound.id)) {
+      added.push(sound);
+      ids.add(sound.id);
+    }
+    seen.add(key);
+    changed = true;
+  }
+
+  if (added.length) saveSounds([...entries, ...added]);
+  if (changed) writeLocalJson(SOUND_IMPORTS_FILE, [...seen]);
+}
+
+try { importBundledSounds(); } catch (error) {
+  console.error('Lỗi nạp âm thanh từ bản cập nhật:', error.message);
 }
 
 app.get('/api/sounds', (req, res) => {
