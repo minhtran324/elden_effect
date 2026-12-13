@@ -17,6 +17,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "1"
   },
   {
+    "id": "1483533",
+    "name": "Ân điển ngọc ngà",
+    "coins": 1,
+    "icon": "🌹",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/a2dac663648ac3a82ced4f40228d1499.png~tplv-obj.webp",
+    "category": "1"
+  },
+  {
     "id": "9340",
     "name": "Bánh sinh nhật",
     "coins": 1,
@@ -153,6 +161,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "1"
   },
   {
+    "id": "5612",
+    "name": "Kẹo gậy",
+    "coins": 1,
+    "icon": "🌹",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/1fa0a4ed666304c78a46de200b85c84b~tplv-obj.webp",
+    "category": "1"
+  },
+  {
     "id": "12355",
     "name": "Khích lệ Club",
     "coins": 1,
@@ -174,6 +190,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 1,
     "icon": "🌹",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f8a93a89c7bda1031918ff6c10c57a94.png~tplv-obj.webp",
+    "category": "1"
+  },
+  {
+    "id": "1530137",
+    "name": "Lá phong",
+    "coins": 1,
+    "icon": "🌹",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/c0734cf5de588ed6519f9ff87a50b629.png~tplv-obj.webp",
     "category": "1"
   },
   {
@@ -206,6 +230,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 1,
     "icon": "🌹",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f13894e35ea4efa123d1f8475bd5349f.png~tplv-obj.webp",
+    "category": "1"
+  },
+  {
+    "id": "1483482",
+    "name": "Mặt nạ quyền năng",
+    "coins": 1,
+    "icon": "🌹",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f5657e4c3b38600c3302f67765230a12.png~tplv-obj.webp",
     "category": "1"
   },
   {
@@ -321,6 +353,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "1"
   },
   {
+    "id": "1534133",
+    "name": "Trái tim tuyết",
+    "coins": 1,
+    "icon": "💖",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/39c394d27c1d563d13219288341d18d3.png~tplv-obj.webp",
+    "category": "1"
+  },
+  {
     "id": "10716",
     "name": "Trao nụ hôn gió",
     "coins": 1,
@@ -398,6 +438,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 5,
     "icon": "💖",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a4c4dc437fd3a6632aba149769491f49.png~tplv-obj.webp",
+    "category": "low"
+  },
+  {
+    "id": "1544499",
+    "name": "Bầu không khí Bờ Nam",
+    "coins": 5,
+    "icon": "🫰",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5bb6bb81c144b834f799552e926e9c2e.png~tplv-obj.webp",
     "category": "low"
   },
   {
@@ -521,6 +569,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "medium"
   },
   {
+    "id": "1564231",
+    "name": "Bánh quy hát mừng",
+    "coins": 10,
+    "icon": "🎂",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b5d01768c7ab22acf76135606e56b581.png~tplv-obj.webp",
+    "category": "medium"
+  },
+  {
     "id": "10138",
     "name": "Cà phê phin",
     "coins": 10,
@@ -566,6 +622,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 10,
     "icon": "💖",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/312f721603de550519983ca22f5cc445.png~tplv-obj.webp",
+    "category": "medium"
+  },
+  {
+    "id": "1530138",
+    "name": "Crying banana",
+    "coins": 10,
+    "icon": "💖",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ce6eb4f0640e77e0cd414d7b107e3543.png~tplv-obj.webp",
     "category": "medium"
   },
   {
@@ -729,11 +793,11 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "medium"
   },
   {
-    "id": "1473095",
-    "name": "Chế độ cuồng nộ",
+    "id": "17987",
+    "name": "Champopo bạc",
     "coins": 20,
     "icon": "💖",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/86134d21ae64d559e525abcec9843686.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/06cd0eb37b60ee9a9aa0838fe17dab08.png~tplv-obj.webp",
     "category": "medium"
   },
   {
@@ -745,19 +809,11 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "medium"
   },
   {
-    "id": "1473093",
-    "name": "Hả?",
+    "id": "1564463",
+    "name": "Đón nhận định mệnh",
     "coins": 20,
     "icon": "💖",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/6493d7a8418c9046e09a09bacb78719a.png~tplv-obj.webp",
-    "category": "medium"
-  },
-  {
-    "id": "1473091",
-    "name": "Hết ý kiến",
-    "coins": 20,
-    "icon": "💖",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/a33ba0fc5a5f72d0c4bf65ba91db2f39.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/56596e734ba499bd1e45582ec1f30788.png~tplv-obj.webp",
     "category": "medium"
   },
   {
@@ -766,22 +822,6 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 20,
     "icon": "💖",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0a5db92508ee667339289b2f87bc3123.png~tplv-obj.webp",
-    "category": "medium"
-  },
-  {
-    "id": "1473098",
-    "name": "LOL",
-    "coins": 20,
-    "icon": "💖",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/00063dbbcc2af199b51d388ae5e2c099.png~tplv-obj.webp",
-    "category": "medium"
-  },
-  {
-    "id": "1473096",
-    "name": "Má hồng nhỏ xinh",
-    "coins": 20,
-    "icon": "🌹",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1fb35b51a1ab0abe9ce19e43ee2e46e4.png~tplv-obj.webp",
     "category": "medium"
   },
   {
@@ -889,6 +929,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "high"
   },
   {
+    "id": "1510319",
+    "name": "Aries I",
+    "coins": 99,
+    "icon": "🕶️",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b979caf374337b13eac013e0b7f3c6be.png~tplv-obj.webp",
+    "category": "high"
+  },
+  {
     "id": "842718",
     "name": "Bắt cóc bò sữa",
     "coins": 99,
@@ -910,6 +958,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 99,
     "icon": "🕶️",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/4586efda80f010da8563955095aa6271.png~tplv-obj.webp",
+    "category": "high"
+  },
+  {
+    "id": "1510345",
+    "name": "Cáncer I",
+    "coins": 99,
+    "icon": "🕶️",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/73ca2f9750f42f59ae904a1860ce6b4e.png~tplv-obj.webp",
     "category": "high"
   },
   {
@@ -1009,6 +1065,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "high"
   },
   {
+    "id": "1510339",
+    "name": "Géminis I",
+    "coins": 99,
+    "icon": "🕶️",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/77a8ac64fd6f2baa27eedabf470a491b.png~tplv-obj.webp",
+    "category": "high"
+  },
+  {
     "id": "170507",
     "name": "Giai điệu nở hoa",
     "coins": 99,
@@ -1102,6 +1166,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 99,
     "icon": "🕶️",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/75eb7b4aca24eaa6e566b566c7d21e2f~tplv-obj.webp",
+    "category": "high"
+  },
+  {
+    "id": "1510333",
+    "name": "Tauro I",
+    "coins": 99,
+    "icon": "🕶️",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/86a87f232db46907be7be972f24aeb14.png~tplv-obj.webp",
     "category": "high"
   },
   {
@@ -1217,7 +1289,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "high"
   },
   {
-    "id": "5566",
+    "id": "5582",
     "name": "Gấu Mishka",
     "coins": 100,
     "icon": "🧸",
@@ -1225,7 +1297,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "high"
   },
   {
-    "id": "5582",
+    "id": "5566",
     "name": "Gấu Mishka",
     "coins": 100,
     "icon": "🧸",
@@ -1254,6 +1326,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 100,
     "icon": "🕶️",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/84204c6ea8e680b7000de2099421e773.png~tplv-obj.webp",
+    "category": "high"
+  },
+  {
+    "id": "1544497",
+    "name": "Ngôi sao được săn đón",
+    "coins": 100,
+    "icon": "🕶️",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/dbde38f1ff3a480b93cfbf0f2b4a8be7.png~tplv-obj.webp",
     "category": "high"
   },
   {
@@ -1301,7 +1381,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "name": "Sảnh tinh tú",
     "coins": 100,
     "icon": "🕶️",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/dea0611c2bdf68c6ae8e6fd6397aaeab.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/aa5387c584b71ec909176fa6d34be91c.png~tplv-obj.webp",
     "category": "high"
   },
   {
@@ -1649,7 +1729,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
-    "id": "17661",
+    "id": "17589",
     "name": "Mãi bên nhau",
     "coins": 199,
     "icon": "🥊",
@@ -1657,7 +1737,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
-    "id": "17589",
+    "id": "17661",
     "name": "Mãi bên nhau",
     "coins": 199,
     "icon": "🥊",
@@ -1761,6 +1841,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
+    "id": "11539",
+    "name": "Shiba Inu",
+    "coins": 199,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/d2c9e50efa3b9ff1ed31c96440a9d3a1.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
     "id": "14047",
     "name": "Thích mưa",
     "coins": 199,
@@ -1814,6 +1902,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 199,
     "icon": "🌸",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/bdbdd8aeb2b69c173a3ef666e63310f3~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1370392",
+    "name": "Xích đu lông xù",
+    "coins": 199,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/226f667525557710e0de32c05b34a967.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -1934,6 +2030,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 249,
     "icon": "🥊",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/de7454192584813d5bcb0e64d44bfc64.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1534132",
+    "name": "Chim cánh cụt tuyết",
+    "coins": 249,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/8c39787f1583699c1c31c7300cd575f9.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -2273,6 +2377,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
+    "id": "1517059",
+    "name": "Mũ chóp Disco",
+    "coins": 299,
+    "icon": "🧢",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9868675adce1a1f66e995a28597e64be.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
     "id": "985682",
     "name": "Mũ đậm chất Brazil",
     "coins": 299,
@@ -2366,6 +2478,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 299,
     "icon": "🥊",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/48af771dd2405a0d01b4dd7184e8cfad.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1473072",
+    "name": "Sushi ca hát",
+    "coins": 299,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/701d6b1943d8cd262560895c3c80dcbd.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -2769,6 +2889,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
+    "id": "1473070",
+    "name": "Cừu mơ màng",
+    "coins": 399,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0e398b8a4b95f9874a55e639e206f982.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
     "id": "739778",
     "name": "Dạ khúc hoa",
     "coins": 399,
@@ -2886,6 +3014,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 399,
     "icon": "🧢",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5074a9b0dd0de8ba6fc8573913ed9cde.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1453012",
+    "name": "Mũ trùm đầu quả mọng",
+    "coins": 399,
+    "icon": "🧢",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/8d7147facf7e3d69963ff3694a868c9f.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -3009,6 +3145,30 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
+    "id": "1483490",
+    "name": "Tín vật phán quyết",
+    "coins": 399,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/95e1c538ffdfa4359c34bfa0f143d0ca.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1483534",
+    "name": "Tín vật quang minh",
+    "coins": 399,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0421c36b4809bca467cb967904aa45cb.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1501082",
+    "name": "Tình khúc mùa xuân",
+    "coins": 399,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9dac59fe6cd9e68321f82bd504b98eed.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
     "id": "16426",
     "name": "Yêu bạn",
     "coins": 399,
@@ -3030,6 +3190,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 400,
     "icon": "🎂",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/6142c30d6b06c1c7748709e02f1293ab.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1517061",
+    "name": "Bình xịt âm nhạc",
+    "coins": 400,
+    "icon": "🎵",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/873b8f20e9ec2ca4a7df34d90a6131f4.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -3062,6 +3230,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 400,
     "icon": "🥊",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e9fbad0840d145dd95dabede5a309587.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1473069",
+    "name": "Đàn Phin hoa nở",
+    "coins": 400,
+    "icon": "🌸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/47dfffb93423173218d71c86faac5c09.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -3393,6 +3569,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
+    "id": "1370385",
+    "name": "Mũ disco",
+    "coins": 450,
+    "icon": "🧢",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/02a92299bbe1b1215efa0c260f6d39a2.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
     "id": "17846",
     "name": "Mũ Halloween vui nhộn",
     "coins": 450,
@@ -3449,11 +3633,35 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "vip"
   },
   {
+    "id": "1510546",
+    "name": "Escorpio II",
+    "coins": 499,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f601bbd11b7f8b6ec1930729de9e2b7f.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
     "id": "8244",
     "name": "Giơ tay lên nào",
     "coins": 499,
     "icon": "🥊",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/f4d906542408e6c87cf0a42f7426f0c6~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1510473",
+    "name": "Leo II",
+    "coins": 499,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/622e708fc7708c0d56298e04008042ab.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1510498",
+    "name": "Libra II",
+    "coins": 499,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/eac3181186fc0d3e49de82bf6744b6dd.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -3502,6 +3710,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 499,
     "icon": "🥊",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/2fe0300afe28ca11d4097e6a27182b3d.png~tplv-obj.webp",
+    "category": "vip"
+  },
+  {
+    "id": "1510482",
+    "name": "Virgo II",
+    "coins": 499,
+    "icon": "🥊",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5b4f1b2fda1d29e7119507a5a1db82ad.png~tplv-obj.webp",
     "category": "vip"
   },
   {
@@ -3585,6 +3801,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "super"
   },
   {
+    "id": "1544496",
+    "name": "Corgi cứu hộ",
+    "coins": 500,
+    "icon": "💸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/fea2d823227dffa0d61c59fbce9d696d.png~tplv-obj.webp",
+    "category": "super"
+  },
+  {
     "id": "139584",
     "name": "Dàn trống sôi động",
     "coins": 500,
@@ -3637,7 +3861,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "name": "Đắm chìm trong âm nhạc của bạn",
     "coins": 500,
     "icon": "🎵",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ffe854cffcb95add06113d3ef51fac0a.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/cc2fe165b4365bda331c47f0fd212acd.png~tplv-obj.webp",
     "category": "super"
   },
   {
@@ -3649,6 +3873,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "super"
   },
   {
+    "id": "1534131",
+    "name": "Hải cẩu tuyết",
+    "coins": 500,
+    "icon": "💸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/70dc451f29a9206f593c314a04b3820f.png~tplv-obj.webp",
+    "category": "super"
+  },
+  {
     "id": "1462843",
     "name": "Hamster mũm mĩm",
     "coins": 500,
@@ -3657,7 +3889,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "super"
   },
   {
-    "id": "16694",
+    "id": "14883",
     "name": "Hoa XXXL",
     "coins": 500,
     "icon": "🌸",
@@ -3665,7 +3897,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "super"
   },
   {
-    "id": "14883",
+    "id": "16694",
     "name": "Hoa XXXL",
     "coins": 500,
     "icon": "🌸",
@@ -3718,6 +3950,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 500,
     "icon": "💸",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/30adcaf443df63e3bfd2751ad251f87d.png~tplv-obj.webp",
+    "category": "super"
+  },
+  {
+    "id": "1428887",
+    "name": "Lam giáp trụ",
+    "coins": 500,
+    "icon": "💸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b2a69d410f4c8ab19ff1ee1092ecce82.png~tplv-obj.webp",
     "category": "super"
   },
   {
@@ -3814,6 +4054,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 500,
     "icon": "💸",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e36563ca73d22d82d51fd0317d0dcf6d.png~tplv-obj.webp",
+    "category": "super"
+  },
+  {
+    "id": "1487248",
+    "name": "Tóc Mohawk Punk",
+    "coins": 500,
+    "icon": "💸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7b01d3e05b8bab4a3ae42d2a9acb0f6b.png~tplv-obj.webp",
     "category": "super"
   },
   {
@@ -3974,6 +4222,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 799,
     "icon": "💸",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/aca86694ea754550ea1be06da3865c52.png~tplv-obj.webp",
+    "category": "super"
+  },
+  {
+    "id": "1530141",
+    "name": "Bàn ăn cà-ri",
+    "coins": 800,
+    "icon": "💸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7e69981a896758d2335fbc6ad1e37f3d.png~tplv-obj.webp",
     "category": "super"
   },
   {
@@ -4193,6 +4449,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "1564465",
+    "name": "Lật một lá bài Tarot",
+    "coins": 1000,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1128cca9eefcf3807b019cbe859f14a3.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "14399",
     "name": "Nhịp điệu chim hồng hạc",
     "coins": 1000,
@@ -4237,7 +4501,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "name": "Thiên hà lộng lẫy",
     "coins": 1000,
     "icon": "🚀",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/d419d76dd4ce339610563bceafee29d5.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/fec4403f264e6b457d579914a13dd92c.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -4505,6 +4769,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "16282",
+    "name": "Viking Hammer",
+    "coins": 1500,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5b95101816bc9f61f65bd265641ef4d6.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "18299",
     "name": "Viking Hammer",
     "coins": 1500,
@@ -4609,6 +4881,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "1530142",
+    "name": "Chuột lang tắm suối nước nóng",
+    "coins": 1999,
+    "icon": "🧢",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/38115f6e72f37b7cbfa3969c5d018f01.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "6862",
     "name": "Cooper bay về nhà",
     "coins": 1999,
@@ -4617,19 +4897,19 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "1501078",
+    "name": "Du ca hoa hồng",
+    "coins": 1999,
+    "icon": "🌹",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ab6977a83ab7d4d65494ffa05fae872b.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "17550",
     "name": "Hạt dẻ Tanuki",
     "coins": 1999,
     "icon": "🚀",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b317a3e04d7a9c2868ba63b5bd80caa7.png~tplv-obj.webp",
-    "category": "mega"
-  },
-  {
-    "id": "1501078",
-    "name": "Nghệ sĩ đường phố hoa hồng",
-    "coins": 1999,
-    "icon": "🌹",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ab6977a83ab7d4d65494ffa05fae872b.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -4729,6 +5009,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "1560166",
+    "name": "Khúc nhạc xe tuần lộc",
+    "coins": 2200,
+    "icon": "🏎️",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b131f538e115b8b78d5b8f8380c5ea08.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "1479226",
     "name": "Rock ma quái",
     "coins": 2200,
@@ -4766,6 +5054,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 2500,
     "icon": "🎵",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/60d8c4148c9cd0c268e570741ccf4150.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1485598",
+    "name": "DJ hồ bơi",
+    "coins": 2500,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3bdcabd70df338b381d9d048db5e0690.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -4853,7 +5149,7 @@ const TIKTOK_GIFTS_CATALOG = [
     "name": "Giờ diễn FEST!",
     "coins": 2999,
     "icon": "🚀",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e6ed45630d8fb1830de9c734561e6504.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b4b66f3dbd21d8363ad934b8e40a8908.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -4862,6 +5158,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 2999,
     "icon": "🚀",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/9a87567b4bb63b175f146745af412bb5.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1534130",
+    "name": "Linh miêu tuyết",
+    "coins": 2999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9973780b635ca0338e4cfacc48a56ca3.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -4878,6 +5182,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 2999,
     "icon": "🚀",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/94eb215d24b5f0589de585d47b5ba2b4.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1563927",
+    "name": "Tín đồ sương giá",
+    "coins": 2999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/db21264700d7935011a4cfa9818c4cf8.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -5009,6 +5321,30 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "1510559",
+    "name": "Acuario III",
+    "coins": 3999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f8d70de095c410920040fa380ad3d48c.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1510554",
+    "name": "Capricornio III",
+    "coins": 3999,
+    "icon": "🧢",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/cf61b5e34a6ff7aadd2dc3b3c41d0678.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "6099",
+    "name": "Chúc ngày lễ vui vẻ",
+    "coins": 3999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/95ee0b03f6f4725d216b24bd82025225~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "1321071",
     "name": "LIVE Ranking Party",
     "coins": 3999,
@@ -5017,11 +5353,35 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
+    "id": "1510561",
+    "name": "Piscis III",
+    "coins": 3999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7756ef5070ac9ec6d400ca512e1c37e6.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1510550",
+    "name": "Sagitario III",
+    "coins": 3999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b931500b0783119a60b6835f34822329.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
     "id": "1462723",
     "name": "Sân khấu bừng sáng Thổ",
     "coins": 3999,
     "icon": "🚀",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/c7a259e14dc0f5694929f7fe69eecf3b.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1542544",
+    "name": "Trò chơi bóng tuyết",
+    "coins": 3999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ccf9ba8d90303e5c86bba9e9f7b388fe.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -5105,11 +5465,11 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "mega"
   },
   {
-    "id": "1350866",
-    "name": "Phù thủy xúc tu",
+    "id": "1544053",
+    "name": "Nai sừng tấm vui nhộn",
     "coins": 4999,
     "icon": "🚀",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/667f01abfc923b5dfd15dc5cac3ed53d.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7da49b39c026c1180435acac5955b304.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -5142,6 +5502,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 4999,
     "icon": "🚀",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/13798ad9363a9008c9f90d59bea72e60.png~tplv-obj.webp",
+    "category": "mega"
+  },
+  {
+    "id": "1483492",
+    "name": "Tín ước bí ẩn",
+    "coins": 4999,
+    "icon": "🚀",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1f5753ede3914b7292087fd999ada52d.png~tplv-obj.webp",
     "category": "mega"
   },
   {
@@ -5190,6 +5558,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 5000,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/483c644e67e9bb1dd5970f2df00b7576~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1564464",
+    "name": "Để định mệnh cất lời",
+    "coins": 5000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e3ba6d10a1287b5803cc8c8b0332ad97.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5297,6 +5673,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "1493154",
+    "name": "Tia lôi quang",
+    "coins": 5000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e9f44f436e824852a7cf7e51a1849afc.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "17958",
     "name": "Bạn bông mềm",
     "coins": 5388,
@@ -5334,6 +5718,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 5888,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e9c3eec846fb6be179ded64e57252918.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "13275",
+    "name": "Cây thông Lấp lánh",
+    "coins": 5999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/c9630ff8788a92e50b92615daabc353b.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5425,11 +5817,27 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "17989",
+    "name": "Thảm đỏ TikTok",
+    "coins": 6600,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/149b8ec691a1b9e5e7dac329e790e150.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "8247",
     "name": "Bữa tiệc vui vẻ",
     "coins": 6999,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/41774a8ba83c59055e5f2946d51215b4~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1534129",
+    "name": "Gấu tuyết",
+    "coins": 6999,
+    "icon": "🧸",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/602c7f19f06b976a0d44a9f5104ffc5b.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5473,14 +5881,6 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
-    "id": "1350870",
-    "name": "Bí ngô ma quái",
-    "coins": 7999,
-    "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b19c83131475263288c56fc39d220ac7.png~tplv-obj.webp",
-    "category": "ultra"
-  },
-  {
     "id": "7764",
     "name": "Ngai vàng tinh tú",
     "coins": 7999,
@@ -5494,6 +5894,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 7999,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/30063f6bc45aecc575c49ff3dbc33831~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1530143",
+    "name": "Núi Phú Sĩ mùa hè",
+    "coins": 7999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5b8c1c964d53d5f63295c559ba3b61b9.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5533,7 +5941,15 @@ const TIKTOK_GIFTS_CATALOG = [
     "name": "Thế giới FEST",
     "coins": 9999,
     "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0d956a9d88fee7a4e35ae9abe2d6f0de.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/68a216f3fc9632aa6a4472f866101eaa.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "7481",
+    "name": "Bật đèn lên",
+    "coins": 10000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/fa4ee5f5dc708f0921441f55d1bcb22c~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5569,11 +5985,11 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
-    "id": "8503",
-    "name": "Chim ưng",
-    "coins": 10999,
+    "id": "1493155",
+    "name": "Xung lôi điện",
+    "coins": 10000,
     "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6026505eea9b9bce071dd699253abf6a~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ecf17b1d76a18c69dfffc823f0e8dfa3.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5593,27 +6009,19 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "8503",
+    "name": "Chim ưng",
+    "coins": 10999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6026505eea9b9bce071dd699253abf6a~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "169261",
-    "name": "Tàu lượn Đã xác minh",
+    "name": "Tàu lượn",
     "coins": 10999,
     "icon": "🛥️",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3ffc0bdadc10954a533cfe0dce44de92.png~tplv-obj.webp",
-    "category": "ultra"
-  },
-  {
-    "id": "1350872",
-    "name": "Ác bá nanh nhọn",
-    "coins": 11999,
-    "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/fb4fb2e565aa7d8f6b4246a43c08c78d.png~tplv-obj.webp",
-    "category": "ultra"
-  },
-  {
-    "id": "1350876",
-    "name": "Ma cà rồng bảnh bao",
-    "coins": 11999,
-    "icon": "🐉",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f3d18ad8527ea50c568ac92fc221e656.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5657,14 +6065,6 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
-    "id": "946670",
-    "name": "Tiết mục đầu ngày",
-    "coins": 13999,
-    "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/627afcf868bed970c547de038246d9df.png~tplv-obj.webp",
-    "category": "ultra"
-  },
-  {
     "id": "1190501",
     "name": "Tiết mục đầu ngày",
     "coins": 13999,
@@ -5673,11 +6073,27 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "946670",
+    "name": "Tiết mục đầu ngày",
+    "coins": 13999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/627afcf868bed970c547de038246d9df.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "1322369",
     "name": "Xe tải quái vật",
     "coins": 14000,
     "icon": "🏎️",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/89d7ca2e4eb08930ccbd2d50704e2741.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1470918",
+    "name": "Đinh ba sinh mệnh",
+    "coins": 14999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1e4d1b20bf401b52258459fe989471b1.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5865,11 +6281,35 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "1483494",
+    "name": "Chúa tể chạng vạng",
+    "coins": 18000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9f599855340938edac88baf979a054ca.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1483535",
+    "name": "Hoàng tử bình minh",
+    "coins": 18000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/eabf300638fcad958ce850d23954b2e8.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "1347187",
     "name": "Lâu đài vỏ sò",
     "coins": 18000,
     "icon": "🏰",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/33dc9b33cac816c34d2913e54eddc2bb.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1534128",
+    "name": "Tuần lộc tuyết",
+    "coins": 18000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ff9aa2ec0fef8ec041b88de5e549d827.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5894,14 +6334,6 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 19999,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a598ba4c7024f4d46c1268be4d82f901~tplv-obj.webp",
-    "category": "ultra"
-  },
-  {
-    "id": "909798",
-    "name": "Tình yêu bay bổng tuyệt diệu",
-    "coins": 19999,
-    "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/013ebb335b996fe6ed80ae862a2f3e38.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -5950,6 +6382,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 21000,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/967109adfb8b72237bcc7afb7c0c3a4c.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1542546",
+    "name": "Hổ tân binh",
+    "coins": 21000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/6ecd3add0ca531ef3e6aa71aab838834.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -6017,6 +6457,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "1470919",
+    "name": "Tiếng gọi của Tổ mẫu",
+    "coins": 25999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/6d4313125ca12be3e12a6d82e7ca0d72.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "7610",
     "name": "Ngọn lửa rồng thiêng",
     "coins": 26999,
@@ -6030,6 +6478,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 29999,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5ed66599ae3cd344d0e6f4a8b15492cd.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1493156",
+    "name": "Khởi nguyên huy hoàng",
+    "coins": 29999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/149b74be2834da80bd2a64b3a2bef31e.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -6089,6 +6545,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "category": "ultra"
   },
   {
+    "id": "16284",
+    "name": "Zeus",
+    "coins": 34000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/01793f9afe15f5037a9dc10435c37c85.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
     "id": "7312",
     "name": "TikTok Universe+",
     "coins": 34999,
@@ -6118,6 +6582,14 @@ const TIKTOK_GIFTS_CATALOG = [
     "coins": 41999,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/bfb8425a7e8fa03f9fec05a973a4a506.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "1470920",
+    "name": "Hậu duệ của Biển cả",
+    "coins": 42999,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b03bfc3fc7cc9d92ae65a0626711d229.png~tplv-obj.webp",
     "category": "ultra"
   },
   {

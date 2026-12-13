@@ -1,4 +1,4 @@
-function getCavityPoints(geom, hitboxCfg = {}) {
+function getJarHitboxMetrics(geom, hitboxCfg = {}) {
   const shape = hitboxCfg.shape || (geom.isFishbowl ? 'sphere' : 'cylinder');
   const { cx, imgY, w, h } = geom;
 
@@ -11,11 +11,20 @@ function getCavityPoints(geom, hitboxCfg = {}) {
 
   const rx = w * (hitboxCfg.radiusX ?? defaultRx) * (hitboxCfg.scaleX ?? 1);
   const ry = h * (hitboxCfg.radiusY ?? defaultRy) * (hitboxCfg.scaleY ?? 1);
-  const cavityCy = imgY + h * (hitboxCfg.centerY !== undefined ? hitboxCfg.centerY : defaultCy) + (hitboxCfg.offsetY || 0);
-  const cavityCx = cx + (hitboxCfg.offsetX || 0);
+  // Saved pixel offsets use the Studio canvas dimensions, even when OBS scales the image.
+  const editorWidth = w > h ? 560 : w < h ? 360 : 480;
+  const editorHeight = w > h ? 420 : 480;
+  const cavityCy = imgY + h * ((hitboxCfg.centerY ?? defaultCy) + (hitboxCfg.offsetY || 0) / editorHeight);
+  const cavityCx = cx + w * ((hitboxCfg.centerX ?? .5) - .5 + (hitboxCfg.offsetX || 0) / editorWidth);
   const mouthY = imgY + h * (hitboxCfg.mouthY !== undefined ? hitboxCfg.mouthY : defaultMouthY);
   const mouthHalfW = (w * (hitboxCfg.neckWidth !== undefined ? hitboxCfg.neckWidth : defaultNeckW)) / 2;
   const neckH = h * (hitboxCfg.neckHeight !== undefined ? hitboxCfg.neckHeight : defaultNeckH);
+  return { shape, rx, ry, cavityCy, cavityCx, mouthY, mouthHalfW, neckH };
+}
+
+function getCavityPoints(geom, hitboxCfg = {}) {
+  const { w, h } = geom;
+  const { shape, rx, ry, cavityCy, cavityCx, mouthY, mouthHalfW, neckH } = getJarHitboxMetrics(geom, hitboxCfg);
   const neckBottomY = mouthY + neckH;
 
   const points = [];
@@ -121,11 +130,111 @@ function getCavityPoints(geom, hitboxCfg = {}) {
     points.push({ x: cavityCx - mouthHalfW, y: mouthY });
   }
 
-  return points;
+  return points.map((point, index) => {
+    const offset = hitboxCfg.pointOffsets?.[index];
+    return {
+      x: point.x + w * (Number.isFinite(offset?.x) ? offset.x : 0),
+      y: point.y + h * (Number.isFinite(offset?.y) ? offset.y : 0)
+    };
+  });
 }
 
-function makeCavityWalls(points, thickness, restitution) {
+const giftImageHulls = new WeakMap();
+
+function applyGiftHitbox(body, image, radius) {
+  if (!image?.complete || !image.naturalWidth) return;
+  if (!giftImageHulls.has(image)) {
+    const size = 48;
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = size;
+    const context = sample.getContext('2d', { willReadFrequently: true });
+    const fit = size / Math.max(image.naturalWidth, image.naturalHeight);
+    const w = image.naturalWidth * fit;
+    const h = image.naturalHeight * fit;
+    const corners = [{ x: -w / size, y: -h / size }, { x: w / size, y: -h / size },
+      { x: w / size, y: h / size }, { x: -w / size, y: h / size }];
+    let hull = corners;
+    try {
+      context.drawImage(image, (size - w) / 2, (size - h) / 2, w, h);
+      const { data } = context.getImageData(0, 0, size, size);
+      const outline = [];
+      for (let y = 0; y < size; y++) {
+        let left = 0;
+        let right = size - 1;
+        while (left < size && data[(y * size + left) * 4 + 3] < 96) left++;
+        if (left === size) continue;
+        while (right > left && data[(y * size + right) * 4 + 3] < 96) right--;
+        for (const dy of [0, 1]) {
+          outline.push({ x: left * 2 / size - 1, y: (y + dy) * 2 / size - 1 });
+          outline.push({ x: (right + 1) * 2 / size - 1, y: (y + dy) * 2 / size - 1 });
+        }
+      }
+      if (outline.length > 3) {
+        const candidate = Matter.Vertices.hull(outline);
+        if (candidate.length > 2 && Matter.Vertices.area(candidate) > .03) hull = candidate;
+      }
+    } catch (_) {
+      // Images that cannot be sampled still use their rectangular proportions.
+    }
+    giftImageHulls.set(image, { hull, center: Matter.Vertices.centre(hull) });
+  }
+  const { hull, center } = giftImageHulls.get(image);
+  const angle = body.angle;
+  Matter.Body.setAngle(body, 0);
+  Matter.Body.setVertices(body, hull.map(({ x, y }) => ({ x: x * radius, y: y * radius })));
+  Matter.Body.setAngle(body, angle);
+  body.giftImageCenter = center;
+}
+
+function fitRoundJarCavity(geom, [mouthLeft, mouthRight, right, bottom, left]) {
+  const { imgX, imgY, w, h } = geom;
+  const mouthY = (mouthLeft.y + mouthRight.y) / 2;
+  const centerY = (left.y + right.y) / 2;
+  const centerX = (left.x + right.x) / 2;
+  const mouthWidth = mouthRight.x - mouthLeft.x;
+  const bowlWidth = right.x - left.x;
+  if (mouthWidth < w * .04 || bowlWidth < w * .08 ||
+      Math.min(left.y, right.y) <= Math.max(mouthLeft.y, mouthRight.y) ||
+      Math.max(left.y, right.y) >= bottom.y - h * .02 ||
+      bottom.x <= left.x || bottom.x >= right.x) return null;
+
+  const hitbox = {
+    shape: 'sphere',
+    centerX: (centerX - imgX) / w,
+    centerY: (centerY - imgY) / h,
+    radiusX: bowlWidth / (2 * w),
+    radiusY: (bottom.y - centerY) / h,
+    mouthY: (mouthY - imgY) / h,
+    neckWidth: mouthWidth / w,
+    neckHeight: (centerY - mouthY) / h * .18,
+    insideEdge: true
+  };
+  const points = getCavityPoints(geom, hitbox);
+  // The sphere visits the right lip, widest right, bottom, widest left, and left lip in order.
+  const indices = [0, 9, 21, 33, points.length - 1];
+  const offsets = [mouthRight, right, bottom, left, mouthLeft].map((target, i) => ({
+    x: (target.x - points[indices[i]].x) / w,
+    y: (target.y - points[indices[i]].y) / h
+  }));
+  const pointOffsets = {};
+  for (let side = 0; side < indices.length - 1; side++) {
+    const start = indices[side];
+    const end = indices[side + 1];
+    for (let i = start; i <= end; i++) {
+      const t = (i - start) / (end - start);
+      const a = offsets[side];
+      const b = offsets[side + 1];
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      if (x || y) pointOffsets[i] = { x, y };
+    }
+  }
+  return { ...hitbox, pointOffsets };
+}
+
+function makeCavityWalls(points, thickness, restitution, insideEdge = false) {
   const walls = [];
+  const outset = insideEdge ? thickness / 2 : 0;
   for (let i = 1; i < points.length; i++) {
     const start = points[i - 1];
     const end = points[i];
@@ -134,7 +243,9 @@ function makeCavityWalls(points, thickness, restitution) {
     const length = Math.hypot(dx, dy);
     if (length < 1) continue;
     const overlap = Math.min(thickness * 0.7, length * 0.55);
-    walls.push(Matter.Bodies.rectangle((start.x + end.x) / 2, (start.y + end.y) / 2, length + overlap, thickness, {
+    const x = (start.x + end.x) / 2 + dy / length * outset;
+    const y = (start.y + end.y) / 2 - dx / length * outset;
+    walls.push(Matter.Bodies.rectangle(x, y, length + overlap, thickness, {
       isStatic: true,
       angle: Math.atan2(dy, dx),
       friction: 0.3,

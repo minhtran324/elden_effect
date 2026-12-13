@@ -144,6 +144,7 @@
   <!-- Nạp thư viện Matter.js chuẩn offline & Socket.io -->
   <script src="/vendor/matter.min.js"></script>
   <script src="/jar-geometry.js"></script>
+  <script src="/builtin/jar/tree-gifts.js"></script>
   <script src="/jar-glass-effects.js"></script>
   <script src="/socket.io/socket.io.js"></script>
 </head>
@@ -340,11 +341,13 @@
       resizeCanvas();
       rebuildScreenBoundaries();
       rebuildJarBodies();
+      if (isChristmasTree(jarConfig.style)) {
+        restoreGrid = undefined;
+        resizeActiveGiftBodies();
+      }
     });
 
-    const engine = Engine.create({
-      enableSleeping: true, positionIterations: 8
-    });
+    const engine = Engine.create({ positionIterations: 8 });
     engine.world.gravity.y = 1.0;
 
     // Cấu hình hũ mặc định
@@ -391,7 +394,7 @@
       autoBurstOnGoal: false,
       jarAspect: 'square',
       debugHitbox: false,
-      clipGiftsToJar: true,
+      clipGiftsToJar: false,
       glassRealism: true,
       hitbox: {
         shape: 'sphere', // 'sphere' | 'bottle' | 'cylinder'
@@ -426,14 +429,21 @@
     };
 
     // Bộ nhớ cache ảnh để vẽ sprite mượt mà 60fps
-    const imageCache = {};
-    function preloadImage(url) {
+    const imageCache = new Map();
+    const giftImageListeners = new WeakSet();
+    function preloadImage(url, gift = false) {
       if (!url) return null;
-      if (imageCache[url]) return imageCache[url];
+      if (imageCache.has(url)) return imageCache.get(url);
       const img = new Image();
       img.crossOrigin = 'anonymous';
+      if (gift) {
+        img.addEventListener('error', () => {
+          img.removeAttribute('crossorigin');
+          img.src = url;
+        }, { once: true });
+      }
       img.src = url;
-      imageCache[url] = img;
+      imageCache.set(url, img);
       return img;
     }
 
@@ -519,12 +529,8 @@
       const imgY = cy - h / 2;
 
       const hitboxCfg = jarConfig.hitbox || {};
-      const rx = w * (hitboxCfg.radiusX ?? 0.315) * (hitboxCfg.scaleX ?? 1);
-      const ry = h * (hitboxCfg.radiusY ?? 0.24) * (hitboxCfg.scaleY ?? 1);
-      const cavityCy = imgY + h * (hitboxCfg.centerY !== undefined ? hitboxCfg.centerY : 0.58) + (hitboxCfg.offsetY || 0);
-      const cavityCx = cx + (hitboxCfg.offsetX || 0);
-      const mouthY = imgY + h * (hitboxCfg.mouthY !== undefined ? hitboxCfg.mouthY : 0.12);
-      const mouthW = w * (hitboxCfg.neckWidth !== undefined ? hitboxCfg.neckWidth : 0.38);
+      const { rx, ry, cavityCy, cavityCx, mouthY, mouthHalfW } = getJarHitboxMetrics({ cx, imgY, w, h, isFishbowl }, hitboxCfg);
+      const mouthW = mouthHalfW * 2;
 
       jarGeometry = {
         cx,
@@ -536,8 +542,10 @@
         imgW,
         imgH,
         neckW: mouthW,
+        mouthX: cavityCx,
         neckH,
         wallThickness,
+        wallInset: hitboxCfg.insideEdge === true ? 0 : wallThickness / 2,
         aspect,
         isFishbowl,
         bowlCx: cavityCx,
@@ -553,34 +561,43 @@
     const giftCategory = 0x0001;
     const screenBoundaryCategory = 0x0002;
     const jarWallCategory = 0x0004;
+    const screenSideCategory = 0x0008;
     let screenBoundaries = [];
 
     function giftCollisionMask(retainedAfterBreak) {
-      return jarConfig.enableFloorAccumulation !== false || retainedAfterBreak ? 0xffffffff : 0xffffffff ^ screenBoundaryCategory;
+      return jarConfig.enableFloorAccumulation !== false || retainedAfterBreak ? 0xffffffff :
+        0xffffffff & ~(screenBoundaryCategory | screenSideCategory);
     }
 
     function updateGiftCollisionMask(body) {
-      const mask = giftCollisionMask(body.giftData.retainedAfterBreak);
-      body.collisionFilter.mask = releasedJarGifts.has(body) ? mask & ~jarWallCategory : mask;
+      let mask = giftCollisionMask(body.giftData.retainedAfterBreak);
+      if (releasedJarGifts.has(body)) mask &= ~jarWallCategory;
+      if (giftsBeyondScreen.has(body)) mask &= ~screenSideCategory;
+      body.collisionFilter.mask = mask;
     }
 
     function rebuildScreenBoundaries() {
       World.remove(engine.world, screenBoundaries);
       // Gifts spilled by a broken jar stay on the floor even if ordinary overflow is disabled.
-      const boundary = (x, y, w, h, friction, label) => Bodies.rectangle(x, y, w, h, {
-        isStatic: true, friction, restitution: 0.15, label,
-        collisionFilter: { category: screenBoundaryCategory }
-      });
+      const boundary = (x, y, w, h, friction, label) => {
+        const body = Bodies.rectangle(x, y, w, h, {
+          isStatic: true, restitution: 0.15, label,
+          collisionFilter: { category: label === 'screen_floor' ? screenBoundaryCategory : screenSideCategory }
+        });
+        body.friction = friction;
+        return body;
+      };
       screenBoundaries = [
         boundary(width / 2, height + 150, width * 4, 300, 0.85, 'screen_floor'),
-        boundary(-100, height / 2, 200, height * 4, 0.2, 'screen_wall'),
-        boundary(width + 100, height / 2, 200, height * 4, 0.2, 'screen_wall')
+        boundary(-100, height / 2, 200, height * 4, 0, 'screen_wall'),
+        boundary(width + 100, height / 2, 200, height * 4, 0, 'screen_wall')
       ];
       World.add(engine.world, screenBoundaries);
     }
 
     // Lưu trữ đỉnh của lòng hũ cho clipping và debug hitbox
     let currentCavityPoints = [];
+    let cavityBottom = 0;
 
     let lastJarGeometry = null;
 
@@ -593,19 +610,34 @@
       }
 
       calculateJarGeometry();
+      if (isChristmasTree(jarConfig.style)) {
+        currentCavityPoints = [];
+        wallRest = [];
+        cavityBottom = jarGeometry.cavityFloor = jarGeometry.imgY + jarGeometry.h;
+        lastJarGeometry = { ...jarGeometry };
+        return;
+      }
       if (jarState.isBurst) return;
 
       const oldGeom = lastJarGeometry;
       const oldPoints = currentCavityPoints;
-      lastJarGeometry = { ...jarGeometry };
 
       const hitboxCfg = jarConfig.hitbox || {};
       const bounciness = Math.max(0, Math.min(0.8, Number(jarConfig.bounciness ?? 0.2)));
       const wallThickness = jarGeometry.wallThickness;
 
       currentCavityPoints = getCavityPoints(jarGeometry, hitboxCfg);
+      const bottomEdge = Math.max(...currentCavityPoints.map(point => point.y));
+      cavityBottom = bottomEdge + wallThickness - jarGeometry.wallInset;
+      jarGeometry.cavityFloor = bottomEdge - jarGeometry.wallInset;
+      const rightLip = currentCavityPoints[0];
+      const leftLip = currentCavityPoints.at(-1);
+      jarGeometry.mouthX = (leftLip.x + rightLip.x) / 2;
+      jarGeometry.mouthY = (leftLip.y + rightLip.y) / 2;
+      jarGeometry.mouthW = jarGeometry.neckW = Math.abs(rightLip.x - leftLip.x);
+      lastJarGeometry = { ...jarGeometry };
 
-      jarWalls = makeCavityWalls(currentCavityPoints, wallThickness, bounciness);
+      jarWalls = makeCavityWalls(currentCavityPoints, wallThickness, bounciness, hitboxCfg.insideEdge === true);
       for (const wall of jarWalls) wall.collisionFilter.category = jarWallCategory;
       wallRest = jarWalls.map(body => ({ body, x: body.position.x, y: body.position.y, angle: body.angle }));
       World.add(engine.world, jarWalls);
@@ -620,21 +652,25 @@
 
         const dx = newCavityCx - oldCavityCx;
         const dy = newCavityCy - oldCavityCy;
-        const scaleRatio = jarGeometry.w / oldGeom.w;
+        const imageScale = jarGeometry.w / oldGeom.w;
+        const scaleX = oldGeom.bowlRx > 0 ? jarGeometry.bowlRx / oldGeom.bowlRx : imageScale;
+        const scaleY = oldGeom.bowlRy > 0 ? jarGeometry.bowlRy / oldGeom.bowlRy : imageScale;
+        const contourChanged = currentCavityPoints.length !== oldPoints.length ||
+          currentCavityPoints.some((point, i) => Math.hypot(point.x - oldPoints[i].x, point.y - oldPoints[i].y) > .5);
 
-        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5 || Math.abs(scaleRatio - 1.0) > 0.005) {
+        if (Math.abs(dx) > .5 || Math.abs(dy) > .5 || contourChanged) {
           giftBodies.forEach(b => {
-            if (releasedJarGifts.has(b) || !isInsideCavity(b.position, oldPoints)) return;
-            // Co giãn vị trí tương đối quanh tâm lòng hũ
-            const relX = (b.position.x - oldCavityCx) * scaleRatio;
-            const relY = (b.position.y - oldCavityCy) * scaleRatio;
-            const targetX = newCavityCx + relX;
-            const targetY = newCavityCy + relY;
-
-            Body.setPosition(b, { x: targetX, y: targetY });
+            if (airborneGifts.has(b) || releasedJarGifts.has(b) || !isInsideCavity(b.position, oldPoints)) return;
+            const target = {
+              x: newCavityCx + (b.position.x - oldCavityCx) * scaleX,
+              y: newCavityCy + (b.position.y - oldCavityCy) * scaleY
+            };
+            // Gifts outside a tightened outline re-enter through the mouth.
+            Body.setPosition(b, isInsideCavity(target, currentCavityPoints) ? target : {
+              x: jarGeometry.mouthX,
+              y: jarGeometry.mouthY - b.giftData.radius - 8
+            });
             Body.setVelocity(b, { x: (Math.random() - 0.5) * 0.2, y: 0.5 });
-            Matter.Sleeping.set(b, false);
-            b.isSleeping = false;
           });
         }
       }
@@ -646,6 +682,9 @@
     let giftBodies = [];
     const airborneGifts = new Set();
     const releasedJarGifts = new Set();
+    const giftsBeyondScreen = new WeakSet();
+    const overflowContacts = new WeakMap();
+    let nextOverflowCheck = 0;
     let jarHiddenAt;
     const pendingDrops = [];
     const giftInventory = new Map();
@@ -661,6 +700,8 @@
     let checkpointDirty = true;
     let goalBurstTimer;
     let assembly;
+    let jarClearance;
+    let pendingToss = false;
     let flipAnimation;
     let recallAnimation;
     let shakeAnimation;
@@ -684,7 +725,7 @@
       }
     });
     let lastClink = -Infinity;
-    // Tính bán kính hiển thị và va chạm theo xu & cài đặt kích thước
+    // Bán kính khi đã lớn hết, dùng chung cho quà mới, quà đang có và quà khôi phục.
     function getGiftRadius({ coins, key }) {
       const global = Number(jarConfig.giftScaleGlobal) || 1.0;
       const numCoins = Number(coins) || 1;
@@ -700,11 +741,12 @@
       }
       const override = jarConfig.giftSizeOverrides?.[key]?.radius;
       if (Number.isInteger(override) && override >= 5 && override <= 90) baseR = override;
-      return Math.max(5, Math.round(baseR * global));
+      const radius = Math.max(5, Math.round(baseR * global));
+      return isChristmasTree(jarConfig.style) ? treeGiftRadius(radius, jarGeometry) : radius;
     }
 
     function resizeActiveGiftBodies() {
-      const { mouthY, bowlCx, bowlCy, bowlRy } = jarGeometry;
+      const { mouthY, bowlCx, cavityFloor } = jarGeometry;
       for (const body of giftBodies) {
         const previous = body.giftData.radius;
         const radius = getGiftRadius(body.giftData);
@@ -712,10 +754,10 @@
         const ratio = radius / previous;
         Body.scale(body, ratio, ratio);
         body.giftData.radius = radius;
-        body.circleRadius = radius;
+        if (body.treeHang) continue;
         const { x, y } = body.position;
         if (!jarState.isBurst && !releasedJarGifts.has(body) && jarPose === restPose && ratio < 1 && isInsideCavity(body.position, currentCavityPoints)) {
-          const floor = bowlCy + bowlRy - jarGeometry.wallThickness / 2 - radius;
+          const floor = cavityFloor - radius;
           Body.setPosition(body, {
             x: bowlCx + (x - bowlCx) * ratio,
             y: Math.max(mouthY + radius, floor - (floor - y) * ratio)
@@ -723,7 +765,6 @@
         } else if (jarConfig.enableFloorAccumulation !== false && y > height - radius) {
           Body.setPosition(body, { x, y: height - radius });
         }
-        Matter.Sleeping.set(body, false);
       }
     }
 
@@ -748,8 +789,8 @@
       inventoryDirty = true;
     }
 
-    function createJarGift(data, x, y, radius, retainedAfterBreak, angle = 0, arrival = null) {
-      const body = Bodies.circle(x, y, radius, {
+    function createJarGift(data, x, y, radius, retainedAfterBreak, angle = 0, arrival = null, treeHang = null) {
+      const body = Bodies.rectangle(x, y, radius * 2, radius * 2, {
         restitution: Math.max(0, Math.min(0.8, Number(jarConfig.bounciness ?? 0.2))),
         friction: 0.25,
         frictionAir: 0.012,
@@ -758,8 +799,20 @@
         collisionFilter: { category: giftCategory, mask: giftCollisionMask(retainedAfterBreak) }
       });
       body.giftData = { ...data, radius, retainedAfterBreak, arrival };
+      if (treeHang) body.treeHang = treeHang;
+      const image = preloadImage(data.iconUrl, true);
+      if (image?.complete && image.naturalWidth) applyGiftHitbox(body, image, radius);
+      else if (image && !giftImageListeners.has(image)) {
+        giftImageListeners.add(image);
+        image.addEventListener('load', () => {
+          for (const gift of giftBodies) {
+            if (gift.giftData.iconUrl !== data.iconUrl) continue;
+            applyGiftHitbox(gift, image, gift.giftData.radius);
+          }
+        }, { once: true });
+      }
       if (arrival) airborneGifts.add(body);
-      else World.add(engine.world, body);
+      else if (!treeHang) World.add(engine.world, body);
       giftBodies.push(body);
       checkpointDirty = true;
       return body;
@@ -781,7 +834,7 @@
       const gift = normalizeJarGift(data);
       if (!gift) return;
       if (gift.jarAction) triggerAction({ action: gift.jarAction });
-      if (gift.iconUrl) preloadImage(gift.iconUrl);
+      if (gift.iconUrl) preloadImage(gift.iconUrl, true);
       if (!pendingDrops.length) nextDropAt = 0;
       pendingDrops.push({ data: gift, total: gift.coins * gift.count, remaining: gift.count, started: false });
       queuedGiftCount += gift.count;
@@ -794,12 +847,66 @@
 
     function giftFallPace(config = jarConfig) {
       const speed = giftFallSpeed(config);
-      const gravity = Math.max(.1, Number(config.gravity) || 1);
+      const gravity = giftGravity(config);
       return Math.sqrt(speed * gravity * Math.min(1, speed / .5));
     }
 
+    function giftGravity(config) {
+      const gravity = Number(config.gravity);
+      return Number.isFinite(gravity) ? Math.max(.1, gravity) : 1;
+    }
+
+    function hangNewTreeGift(data, now) {
+      const radius = getGiftRadius(data);
+      const hang = startTreeGiftHang(giftBodies, radius, jarGeometry, now);
+      const frame = treeGiftFrame(hang, radius, jarGeometry, now, !reducedMotion.matches);
+      return createJarGift(data, frame.x, frame.y, radius, false, frame.angle, null, hang);
+    }
+
+    function getHangingGiftFrame(body, now) {
+      return treeGiftFrame(body.treeHang, body.giftData.radius, jarGeometry, now, !reducedMotion.matches);
+    }
+
+    function releaseTreeGift(body, now) {
+      dropTreeGiftBody(engine.world, body, getHangingGiftFrame(body, now));
+      releaseJarGift(body);
+      checkpointDirty = true;
+    }
+
+    function advanceTreeGifts(now) {
+      for (const body of giftBodies) {
+        if (body.treeHang && now - body.treeHang.startedAt >= TREE_HANG_DURATION) {
+          releaseTreeGift(body, now);
+        }
+      }
+    }
+
+    function spawnGiftOverJar(data, now, shower, fallSpeed, pace) {
+      const { mouthY, mouthX, neckW } = jarGeometry;
+      const radius = getGiftRadius(data);
+      const origin = jarConfig.dropOrigin;
+      const y = origin === 'mouth' ? mouthY - radius - 12 :
+        origin === 'middle' ? Math.min(mouthY - radius - 12, height * 0.35) : -radius * .55;
+      const spread = shower ? neckW * Number(jarConfig.dropSpread ?? 0.35) : 10;
+      const x = mouthX + (Math.random() - 0.5) * spread;
+      const distance = mouthY - radius - 16 - y;
+      const arrival = distance > 0 ? {
+        x, y, distance, start: now,
+        duration: Math.max(85, 745 * Math.sqrt(distance / height) / pace),
+        spin: (Math.random() - 0.5) * 3.5
+      } : null;
+      const body = createJarGift(data, x, y, radius, jarState.isBurst, 0, arrival);
+      if (!arrival) {
+        Body.setVelocity(body, { x: (mouthX - x) * 0.018, y: 3 * Math.sqrt(fallSpeed) });
+        Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.09);
+      }
+      return body;
+    }
+
     function spawnPendingGifts(now) {
-      if (!pendingDrops.length || jarState.isFlipped || pendingBreak || assembly) return;
+      if (!pendingDrops.length || jarState.isFlipped || pendingBreak || assembly || tossInProgress()) return;
+      const tree = isChristmasTree(jarConfig.style);
+      const receivedAt = tree ? Date.now() : 0;
       const shower = jarConfig.dropMode === 'shower';
       const fallSpeed = giftFallSpeed();
       const pace = giftFallPace();
@@ -808,27 +915,8 @@
       for (let spawned = 0; spawned < 6 && pendingDrops.length && now >= nextDropAt; spawned++) {
         const batch = pendingDrops[0];
         const { data } = batch;
-        const { mouthY, bowlCx, neckW } = jarGeometry;
-        const radius = getGiftRadius(data);
-        const origin = jarConfig.dropOrigin;
-        const spawnY = origin === 'mouth' ? mouthY - radius - 12 :
-          origin === 'middle' ? Math.min(mouthY - radius - 12, height * 0.35) : -radius * .55;
-        const spread = shower ? neckW * Number(jarConfig.dropSpread ?? 0.35) : 10;
-        const x = bowlCx + (Math.random() - 0.5) * spread;
-        const entryY = mouthY - radius - 16;
-        const distance = entryY - spawnY;
-        const arrival = distance > 0 ? {
-          x, y: spawnY, distance, start: now,
-          duration: Math.max(85, 745 * Math.sqrt(distance / height) / pace),
-          spin: (Math.random() - 0.5) * 3.5
-        } : null;
-
         limitGiftBodies(1);
-        const body = createJarGift(data, x, spawnY, radius, jarState.isBurst, 0, arrival);
-        if (!arrival) {
-          Body.setVelocity(body, { x: (bowlCx - x) * 0.018, y: 3 * Math.sqrt(fallSpeed) });
-          Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.09);
-        }
+        const body = tree ? hangNewTreeGift(data, receivedAt) : spawnGiftOverJar(data, now, shower, fallSpeed, pace);
         queuedGiftCount--;
         adjustGiftInventory(body.giftData, 1, -1);
 
@@ -837,12 +925,12 @@
           updateGoal(batch.total);
           const threshold = Number(jarConfig.shakeThreshold ?? 50);
           const shakeCoins = data.autoShakeCoins ?? batch.total;
-          if (!data.jarAction && threshold > 0 && shakeCoins >= threshold) {
+          if (!tree && !data.jarAction && threshold > 0 && shakeCoins >= threshold) {
             triggerAction({ action: 'shake', intensity: Math.min(1.5, shakeCoins / threshold) });
           }
         }
         if (jarConfig.sparkleEffect !== false && batch.remaining % 3 === 1 && !reducedMotion.matches && queuedGiftCount < 30) {
-          spawnSparkleDust(x, Math.max(0, spawnY), data.coins);
+          spawnSparkleDust(body.position.x, Math.max(0, body.position.y), data.coins);
         }
         if (--batch.remaining === 0) pendingDrops.shift();
         else if (pendingDrops.length > 1) pendingDrops.push(pendingDrops.shift());
@@ -858,16 +946,48 @@
         const progress = Math.max(0, Math.min(1, (now - flight.start) / flight.duration));
         // Keep the approach smooth under load. Matter takes over near the mouth for real collisions.
         const traveled = progress * (0.42 + 0.58 * progress);
-        Body.setPosition(body, { x: flight.x, y: flight.y + flight.distance * traveled });
-        Body.setAngle(body, flight.spin * progress);
+        if (flight.toss) {
+          const endX = jarGeometry.cx + flight.target.x * jarGeometry.w;
+          const endY = jarGeometry.cy + flight.target.y * jarGeometry.h;
+          const lift = Math.sin(Math.PI * progress ** .65);
+          if (flight.target.inJar) {
+            // Route the returning gifts through the mouth before easing into their reserved slots.
+            const throatX = jarGeometry.mouthX + (endX - jarGeometry.mouthX) * .15;
+            const throatY = jarGeometry.mouthY - body.giftData.radius * .55;
+            const approach = Math.min(1, progress / .66);
+            const entry = Math.max(0, (progress - .66) / .34);
+            const arc = Math.sin(Math.PI * approach);
+            Body.setPosition(body, {
+              x: flight.x + (throatX - flight.x) * approach + flight.drift * arc + (endX - throatX) * entry,
+              y: flight.y + (throatY - flight.y) * approach - flight.lift * arc + (endY - throatY) * entry
+            });
+          } else {
+            Body.setPosition(body, {
+              x: flight.x + (endX - flight.x) * progress + flight.drift * lift,
+              y: flight.y + (endY - flight.y) * progress - flight.lift * lift
+            });
+          }
+          Body.setAngle(body, flight.angle * (1 - progress) + flight.spin * lift);
+        } else {
+          Body.setPosition(body, { x: flight.x, y: flight.y + flight.distance * traveled });
+          Body.setAngle(body, flight.spin * progress);
+        }
 
         if (progress >= 1) {
           airborneGifts.delete(body);
           body.giftData.arrival = null;
+          if (flight.toss) {
+            if (flight.target.beyondScreen) giftsBeyondScreen.add(body);
+            else giftsBeyondScreen.delete(body);
+            if (!flight.target.inJar) releasedJarGifts.add(body);
+            updateGiftCollisionMask(body);
+          }
           World.add(engine.world, body);
-          const velocity = flight.distance / flight.duration * (1000 / 60) * 1.58;
-          Body.setVelocity(body, { x: (jarGeometry.bowlCx - flight.x) * .018, y: Math.min(17, velocity) });
-          Body.setAngularVelocity(body, flight.spin * .025);
+          const velocity = (flight.distance || 0) / flight.duration * (1000 / 60) * 1.58;
+          Body.setVelocity(body, flight.toss ? { x: 0, y: flight.target.inJar ? 0 : 3 } : {
+            x: (jarGeometry.mouthX - flight.x) * .018, y: Math.min(17, velocity)
+          });
+          Body.setAngularVelocity(body, flight.toss ? 0 : flight.spin * .025);
         }
       }
     }
@@ -878,12 +998,17 @@
     function triggerAction(payload) {
       const action = payload.action;
       if (!jarConfig.enabled && !['clear', 'remove_gift_type', 'reset'].includes(action)) return;
+      if (isChristmasTree(jarConfig.style) && !['clear', 'remove_gift_type', 'reset', 'clear_shards'].includes(action)) return;
       if ((jarState.isFlipped || jarState.isBurst || pendingBreak) && ['shake', 'crack', 'flip', 'recall', 'burst'].includes(action)) return;
+      if (['shake', 'flip', 'recall', 'burst', 'toss'].includes(action) && tossInProgress()) return;
       const intensity = Math.max(0.1, Math.min(2, Number(payload.intensity) || 1));
 
       switch (action) {
         case 'shake':
           shakeJar(intensity);
+          break;
+        case 'toss':
+          pendingToss = !tossJarGifts();
           break;
         case 'crack':
           setCrackLevel(jarState.crackLevel + 1);
@@ -954,12 +1079,11 @@
       }
     }
 
-    function wakeJarGifts() {
+    function getJarContents() {
       const inside = new Set();
       for (const body of giftBodies) {
         if (releasedJarGifts.has(body) || airborneGifts.has(body)) continue;
         if (!isInsideCavity(jarPoint(body.position, jarPose, true), currentCavityPoints)) continue;
-        Matter.Sleeping.set(body, false);
         inside.add(body);
       }
       return inside;
@@ -975,12 +1099,261 @@
       const calm = reducedMotion.matches;
       const distance = Math.min(jarGeometry.w * .075, 28) * Math.min(1.4, intensity) * (calm ? .34 : 1);
       shakeAnimation = { start: performance.now(), from: jarPose, distance, duration: calm ? 430 : 780 };
-      wakeJarGifts();
+    }
+
+    function tossInProgress() {
+      for (const body of airborneGifts) {
+        if (body.giftData.arrival?.toss) return true;
+      }
+      return false;
+    }
+
+    function getJarFootprint(points = currentCavityPoints) {
+      const padding = jarGeometry.wallThickness;
+      return {
+        left: Math.min(...points.map(point => point.x)) - padding,
+        right: Math.max(...points.map(point => point.x)) + padding,
+        top: Math.min(jarGeometry.imgY, ...points.map(point => point.y)),
+        bottom: Math.max(jarGeometry.imgY + jarGeometry.h, ...points.map(point => point.y)) + padding
+      };
+    }
+
+    function nearestJarSide(footprint, x, leftExtent, rightExtent) {
+      const fitsLeft = footprint.left >= leftExtent + rightExtent;
+      const fitsRight = width - footprint.right >= leftExtent + rightExtent;
+      if (fitsLeft !== fitsRight) return fitsLeft ? -1 : 1;
+      return x <= (footprint.left + footprint.right) / 2 ? -1 : 1;
+    }
+
+    function beginJarClearance(points = currentCavityPoints) {
+      jarClearance = {
+        footprint: getJarFootprint(points),
+        points,
+        bodies: new WeakSet(giftBodies),
+        lifted: new WeakSet(),
+        sides: new WeakMap(),
+        progress: 0
+      };
+    }
+
+    function pushGiftsAside(progress) {
+      const { footprint, points, bodies, lifted, sides } = jarClearance;
+      const middle = (footprint.left + footprint.right) / 2;
+      const centerY = (footprint.top + footprint.bottom) / 2;
+      const halfWidth = (footprint.right - footprint.left) / 2;
+      const halfHeight = (footprint.bottom - footprint.top) / 2;
+      const wave = .3 + progress * 1.65;
+      const padding = jarGeometry.wallThickness;
+      for (const body of giftBodies) {
+        if (!bodies.has(body) || airborneGifts.has(body)) continue;
+        const { min, max } = body.bounds;
+        const { x, y } = body.position;
+        const leftExtent = x - min.x;
+        const rightExtent = max.x - x;
+        const distance = Math.hypot((x - middle) / halfWidth, (y - centerY) / halfHeight);
+        const hitsWave = distance <= wave && !lifted.has(body);
+        const hitsFootprint = max.y > footprint.top && min.y < footprint.bottom &&
+          max.x > footprint.left && min.x < footprint.right;
+        if (!hitsWave && !hitsFootprint) continue;
+        let side = sides.get(body);
+        if (!side) {
+          side = nearestJarSide(footprint, x, leftExtent, rightExtent);
+          sides.set(body, side);
+        }
+        if (hitsWave) {
+          lifted.add(body);
+          const strength = (.95 - Math.min(1.6, distance) * .27) * (reducedMotion.matches ? .45 : 1);
+          const variation = .8 + (body.id % 7) * .07;
+          Body.setVelocity(body, {
+            x: side * Math.max(side * body.velocity.x, 8 * strength * variation),
+            y: Math.min(body.velocity.y, -9 * strength * variation)
+          });
+          Body.setAngularVelocity(body, body.angularVelocity + side * .07 * strength);
+          checkpointDirty = true;
+        }
+        if (!hitsFootprint) continue;
+
+        // Sweep the contour through the gifts, using their height to include the curved shoulders and base.
+        const top = min.y - padding;
+        const bottom = max.y + padding;
+        const edgesY = [top, bottom];
+        let lowX = Infinity;
+        let highX = -Infinity;
+        for (let i = 0; i < points.length; i++) {
+          const a = points[i];
+          const b = points[(i + 1) % points.length];
+          if (a.y >= top && a.y <= bottom) {
+            lowX = Math.min(lowX, a.x);
+            highX = Math.max(highX, a.x);
+          }
+          for (const edgeY of edgesY) {
+            if ((a.y < edgeY) === (b.y < edgeY)) continue;
+            const edgeX = a.x + (b.x - a.x) * (edgeY - a.y) / (b.y - a.y);
+            lowX = Math.min(lowX, edgeX);
+            highX = Math.max(highX, edgeX);
+          }
+        }
+        if (lowX > highX) continue;
+        const left = middle + (lowX - padding - middle) * progress;
+        const right = middle + (highX + padding - middle) * progress;
+        if (max.x <= left || min.x >= right) continue;
+        const nextX = side < 0 ? left - rightExtent - 1 : right + leftExtent + 1;
+        if (nextX - leftExtent < 0 || nextX + rightExtent > width) {
+          giftsBeyondScreen.add(body);
+          updateGiftCollisionMask(body);
+        }
+        Body.setPosition(body, { x: nextX, y });
+        checkpointDirty = true;
+      }
+    }
+
+    function createTossSlots(edgeBias = 0) {
+      const footprint = getJarFootprint();
+      const cell = Math.max(4, (footprint.right - footprint.left) / 100);
+      const columnCount = Math.floor((footprint.right - footprint.left) / cell);
+      const columns = [];
+      const margin = jarGeometry.wallInset + 2;
+      // Each column tracks its usable vertical span and the top of the pile already placed there.
+      for (let column = 0; column < columnCount; column++) {
+        const x = footprint.left + (column + .5) * cell;
+        let top = Infinity;
+        let bottom = -Infinity;
+        for (let y = cavityBottom; y >= jarGeometry.mouthY; y -= cell) {
+          if (isInsideCavity({ x, y }, currentCavityPoints)) {
+            bottom = Math.max(bottom, y - margin);
+            top = y + margin;
+          } else if (top !== Infinity) {
+            break;
+          }
+        }
+        columns.push({ top, bottom });
+      }
+
+      return (bounds, maxY) => {
+        const span = Math.ceil((bounds.right - bounds.left + 2) / cell);
+        let best;
+        for (let col = 0; col + span <= columns.length; col++) {
+          let top = -Infinity;
+          let bottom = maxY + bounds.bottom;
+          for (let i = col; i < col + span; i++) {
+            top = Math.max(top, columns[i].top);
+            bottom = Math.min(bottom, columns[i].bottom);
+          }
+          const y = bottom - bounds.bottom;
+          if (y + bounds.top < top) continue;
+          const x = footprint.left + (col + span / 2) * cell - (bounds.left + bounds.right) / 2;
+          const score = y + edgeBias * Math.abs(x - jarGeometry.bowlCx);
+          if (!best || score > best.score) best = { x, y, col, span, score };
+        }
+        if (!best) return;
+        for (let i = best.col; i < best.col + best.span; i++) columns[i].bottom = best.y + bounds.top - 2;
+        return best;
+      };
+    }
+
+    function tossJarGifts() {
+      if (jarState.isFlipped || jarState.isBurst || pendingBreak || assembly || !giftBodies.length) return false;
+      const contents = giftBodies.slice();
+      contents.sort((a, b) => a.giftData.radius - b.giftData.radius);
+      shakeAnimation = undefined;
+      placeJar(restPose, false);
+      jarClearance = undefined;
+      const footprint = getJarFootprint();
+      const start = performance.now();
+      const calm = reducedMotion.matches;
+      const gap = Math.min(calm ? 24 : 42, 1500 / contents.length);
+      const entries = contents.map(body => {
+        const angle = body.angle;
+        Body.setAngle(body, 0);
+        const { x, y } = body.position;
+        const vertices = body.vertices;
+        const bounds = {
+          left: Math.min(...vertices.map(vertex => vertex.x - x)),
+          right: Math.max(...vertices.map(vertex => vertex.x - x)),
+          top: Math.min(...vertices.map(vertex => vertex.y - y)),
+          bottom: Math.max(...vertices.map(vertex => vertex.y - y))
+        };
+        Body.setAngle(body, angle);
+        return { body, angle, bounds };
+      });
+      const priority = entries.slice().sort((a, b) =>
+        b.body.giftData.radius - a.body.giftData.radius || b.body.giftData.coins - a.body.giftData.coins);
+      const sizes = [...new Set(priority.map(entry => entry.body.giftData.radius))];
+      let reserved = new Map();
+      let bestCounts = new Map();
+      // Try tighter side-by-side rows as well as the lowest available slot for each size.
+      for (const edgeBias of [0, .55, 1.4]) {
+        const reserve = createTossSlots(edgeBias);
+        const candidate = new Map();
+        const counts = new Map();
+        for (const entry of priority) {
+          const slot = reserve(entry.bounds, Infinity);
+          if (!slot) continue;
+          candidate.set(entry.body, slot);
+          const radius = entry.body.giftData.radius;
+          counts.set(radius, (counts.get(radius) || 0) + 1);
+        }
+        const decidingSize = sizes.find(size => (counts.get(size) || 0) !== (bestCounts.get(size) || 0));
+        if (decidingSize !== undefined && (counts.get(decidingSize) || 0) > (bestCounts.get(decidingSize) || 0)) {
+          reserved = candidate;
+          bestCounts = counts;
+        }
+      }
+      // Keep the large gifts that fit first, then try arranging that same set with smaller gifts below.
+      const arrange = createTossSlots();
+      const ordered = new Map();
+      let maxY = Infinity;
+      let highestPlaced = Infinity;
+      let previousRadius;
+      for (const entry of entries) {
+        if (!reserved.has(entry.body)) continue;
+        const radius = entry.body.giftData.radius;
+        if (previousRadius !== undefined && radius > previousRadius) maxY = highestPlaced - 1;
+        const slot = arrange(entry.bounds, maxY);
+        if (!slot) break;
+        ordered.set(entry.body, slot);
+        highestPlaced = Math.min(highestPlaced, slot.y);
+        previousRadius = radius;
+      }
+      const slots = ordered.size === reserved.size ? ordered : reserved;
+
+      entries.forEach(({ body, angle, bounds }, index) => {
+        if (!airborneGifts.has(body)) World.remove(engine.world, body);
+        airborneGifts.add(body);
+        releasedJarGifts.delete(body);
+        const { x, y } = body.position;
+        const slot = slots.get(body);
+        const lane = ((index * .61803398875) % 1) * 2 - 1;
+        const side = nearestJarSide(footprint, x, -bounds.left, bounds.right);
+        const leftX = footprint.left - bounds.right - 2;
+        const rightX = footprint.right - bounds.left + 2;
+        const spillX = side < 0
+          ? Math.min(leftX, -bounds.left + Math.max(0, leftX + bounds.left) * Math.abs(lane))
+          : Math.max(rightX, width - bounds.right - Math.max(0, width - bounds.right - rightX) * Math.abs(lane));
+        const endX = slot?.x ?? spillX;
+        const endY = slot?.y ?? Math.min(jarGeometry.mouthY, height * .48);
+        body.giftData.arrival = {
+          toss: true, x, y, start, angle,
+          target: {
+            x: (endX - jarGeometry.cx) / jarGeometry.w,
+            y: (endY - jarGeometry.cy) / jarGeometry.h,
+            inJar: Boolean(slot),
+            beyondScreen: endX + bounds.left < 0 || endX + bounds.right > width
+          },
+          duration: (calm ? 400 : 810) + index * gap,
+          drift: lane * jarGeometry.w * (calm ? .05 : .24),
+          lift: Math.min(height * .32, Math.max(10, jarGeometry.mouthY - 20)) * (calm ? .3 : 1),
+          spin: lane * (calm ? .4 : 2.8)
+        };
+      });
+      checkpointDirty = true;
+      return true;
     }
 
     function flipJarAndDump() {
       jarState.isFlipped = true;
       shakeAnimation = undefined;
+      jarClearance = undefined;
       const { cx, cy, w } = jarGeometry;
       const calm = reducedMotion.matches;
       const direction = cx > width * .56 ? -1 : 1;
@@ -993,19 +1366,51 @@
       const speed = Number.isFinite(jarConfig.flipSpeed) ? Math.max(0.5, Math.min(2, jarConfig.flipSpeed)) : 1;
       const liftEnd = 640;
       flipAnimation = {
-        start: performance.now(), from: jarPose, raised, tilted, carried: wakeJarGifts(),
+        start: performance.now(), from: jarPose, raised, tilted, carried: getJarContents(),
         liftEnd, tipEnd: liftEnd + 590 / speed
       };
     }
 
     function recallLargestGifts() {
-      const { cx, cy, bowlCy, bowlCx, bowlRx, bowlRy, w, wallThickness } = jarGeometry;
+      const { cx, cy, bowlCy, w, wallInset } = jarGeometry;
       const candidates = giftBodies.filter(body => !airborneGifts.has(body) && body.position.y <= height &&
-        (body.isSleeping || body.position.y >= bowlCy) &&
+        (body.speed < .2 || body.position.y >= bowlCy) &&
         !isInsideCavity(jarPoint(body.position, jarPose, true), currentCavityPoints));
       candidates.sort((a, b) => b.giftData.coins - a.giftData.coins || b.giftData.radius - a.giftData.radius);
-      const targets = candidates.slice(0, 3);
-      if (!targets.length) return;
+      const inside = getJarContents();
+      // Reserve space between irregular sprites so recalled gifts can settle.
+      const capacity = Matter.Vertices.area(currentCavityPoints) * .52;
+      let available = capacity - [...inside].reduce((area, body) => area + body.area, 0);
+      const occupied = [...inside].map(body => ({ ...jarPoint(body.position, jarPose, true), radius: body.giftData.radius }));
+      const targets = new Map();
+      const minY = Math.min(...currentCavityPoints.map(point => point.y));
+      const maxY = Math.max(...currentCavityPoints.map(point => point.y));
+      const minX = Math.min(...currentCavityPoints.map(point => point.x));
+      const maxX = Math.max(...currentCavityPoints.map(point => point.x));
+      for (const body of candidates) {
+        if (available < 1) break;
+        if (body.area > available) continue;
+        const radius = body.giftData.radius;
+        const margin = radius + wallInset;
+        const step = Math.max(5, radius * .5);
+        let slot;
+        for (let y = maxY - margin; y >= minY + margin && !slot; y -= step) {
+          for (let x = minX + margin; x <= maxX - margin; x += step) {
+            if (occupied.some(point => Math.hypot(x - point.x, y - point.y) < (radius + point.radius) * .85)) continue;
+            if (![-margin, margin].every(dx => [-margin, margin].every(dy =>
+              isInsideCavity({ x: x + dx, y: y + dy }, currentCavityPoints)))) continue;
+            slot = { x, y };
+            break;
+          }
+        }
+        if (!slot) continue;
+        targets.set(body, { local: slot, delay: targets.size });
+        occupied.push({ ...slot, radius });
+        available -= body.area;
+      }
+      if (!targets.size) return;
+      const gap = Math.min(170, 1800 / targets.size);
+      for (const target of targets.values()) target.delay *= gap;
 
       const direction = cx > width * .56 ? -1 : 1;
       const raised = { x: width * .5 - cx, y: height * .43 - cy, angle: 0 };
@@ -1014,19 +1419,14 @@
       const liftEnd = reducedMotion.matches ? 420 : 610;
       recallAnimation = {
         start: performance.now(), from: jarPose, raised, turned, liftEnd,
-        turnEnd: liftEnd + 500 / speed, holdDuration: 790 + (targets.length - 1) * 170,
-        held: new Map(), targets: new Map()
+        turnEnd: liftEnd + 500 / speed, holdDuration: 790 + (targets.size - 1) * gap,
+        held: new Map(), targets
       };
       jarState.isFlipped = true;
       shakeAnimation = undefined;
+      jarClearance = undefined;
 
-      for (const body of wakeJarGifts()) holdRecallGift(body, jarPoint(body.position, jarPose, true));
-      targets.forEach((body, index) => {
-        const room = Math.max(0, Math.min(bowlRx * .48, bowlRx - body.giftData.radius - wallThickness));
-        recallAnimation.targets.set(body, {
-          delay: index * 170, local: { x: bowlCx + [0, -room, room][index], y: bowlCy - (index ? bowlRy * .2 : 0) }
-        });
-      });
+      for (const body of inside) holdRecallGift(body, jarPoint(body.position, jarPose, true));
     }
 
     function holdRecallGift(body, local = null) {
@@ -1051,8 +1451,10 @@
         Body.setAngle(body, gift.angle);
         Body.setVelocity(body, { x: 0, y: 0 });
         Body.setAngularVelocity(body, 0);
-        Matter.Sleeping.set(body, false);
-        if (gift.local) releasedJarGifts.delete(body);
+        if (gift.local) {
+          releasedJarGifts.delete(body);
+          giftsBeyondScreen.delete(body);
+        }
         updateGiftCollisionMask(body);
         World.add(engine.world, body);
       }
@@ -1093,7 +1495,7 @@
           continue;
         }
 
-        const mouth = jarPoint({ x: jarGeometry.bowlCx, y: jarGeometry.mouthY });
+        const mouth = jarPoint({ x: jarGeometry.mouthX, y: jarGeometry.mouthY });
         const end = jarPoint(target.local);
         const { x, y } = held.origin;
         const throatY = mouth.y + body.giftData.radius * .35;
@@ -1121,22 +1523,51 @@
     function releaseJarGift(body) {
       if (releasedJarGifts.has(body)) return;
       releasedJarGifts.add(body);
-      Matter.Sleeping.set(body, false);
       updateGiftCollisionMask(body);
+    }
+
+    function releaseStalledOverflow() {
+      const time = engine.timing.timestamp;
+      if (jarPose !== restPose || jarState.isFlipped || jarState.isBurst || time < nextOverflowCheck) return;
+      nextOverflowCheck = time + 100;
+
+      for (const pair of engine.pairs.list) {
+        if (!pair.isActive) continue;
+        const { bodyA, bodyB } = pair;
+        const body = bodyA.label === 'jar_wall' ? bodyB : bodyB.label === 'jar_wall' ? bodyA : null;
+        if (body?.label !== 'gift_item' || releasedJarGifts.has(body)) continue;
+        if (isInsideCavity(body.position, currentCavityPoints)) {
+          overflowContacts.delete(body);
+          continue;
+        }
+
+        const previous = overflowContacts.get(body);
+        const { y } = body.position;
+        if (!previous || time - previous.lastSeen > 250 || y > previous.y + Math.max(4, body.giftData.radius * .25)) {
+          overflowContacts.set(body, { since: time, lastSeen: time, y });
+        } else if (time - previous.since >= 600) {
+          // The outside of the glass should not hold piles up like a shelf.
+          overflowContacts.delete(body);
+          releaseJarGift(body);
+          Body.setVelocity(body, { x: body.velocity.x, y: Math.max(1, body.velocity.y) });
+        } else {
+          previous.lastSeen = time;
+        }
+      }
     }
 
     function pourJarGifts(motion, time) {
       if (!motion.draining) {
         placeJar(motion.tilted, false);
-        motion.mouth = jarPoint({ x: jarGeometry.bowlCx, y: jarGeometry.mouthY });
+        motion.mouth = jarPoint({ x: jarGeometry.mouthX, y: jarGeometry.mouthY });
         motion.pourStartedAt = time;
-        motion.draining = wakeJarGifts();
+        motion.draining = getJarContents();
         for (const body of giftBodies) {
           if (!motion.carried.has(body) || motion.draining.has(body)) continue;
           const local = jarPoint(body.position, jarPose, true);
           const radius = body.giftData.radius;
           const touchesOpening = Math.abs(local.y - jarGeometry.mouthY) < radius &&
-            Math.abs(local.x - jarGeometry.bowlCx) < jarGeometry.mouthW / 2 + radius;
+            Math.abs(local.x - jarGeometry.mouthX) < jarGeometry.mouthW / 2 + radius;
           if (touchesOpening) motion.draining.add(body);
           else releaseJarGift(body);
         }
@@ -1159,9 +1590,8 @@
         if (elapsed >= 850) {
           releaseJarGift(body);
           const offset = mouth.x - body.position.x;
-          const halfOpening = Math.max(0, jarGeometry.mouthW / 2 - radius - jarGeometry.wallThickness / 2);
+          const halfOpening = Math.max(0, jarGeometry.mouthW / 2 - radius - jarGeometry.wallInset);
           const excess = Math.sign(offset) * Math.max(0, Math.abs(offset) - halfOpening);
-          Matter.Sleeping.set(body, false);
           Body.applyForce(body, body.position, {
             x: body.mass * Math.max(-.0015, Math.min(.0015, excess * .00004)),
             y: body.mass * .0008
@@ -1187,9 +1617,8 @@
       }
 
       // The returning glass must not scoop up gifts that are already on the floor.
-      const glassBottom = jarGeometry.bowlCy + jarGeometry.bowlRy + jarGeometry.wallThickness;
       for (const body of releasedJarGifts) {
-        if (!jarState.isBurst && !body.isSleeping && body.position.y - body.giftData.radius < glassBottom) continue;
+        if (jarWalls.length && body.bounds.min.y <= cavityBottom) continue;
         const local = jarPose === restPose ? body.position : jarPoint(body.position, jarPose, true);
         if (!jarState.isBurst && (isInsideCavity(local, currentCavityPoints) || Query.collides(body, jarWalls).length)) continue;
         releasedJarGifts.delete(body);
@@ -1226,9 +1655,16 @@
           if (returning < 520) {
             placeJar(mixPose(tilted, raised, returning / 520));
           } else if (returning < 1090) {
-            placeJar(mixPose(raised, restPose, (returning - 520) / 570));
+            const progress = (returning - 520) / 570;
+            placeJar(mixPose(raised, restPose, progress));
+            if (!jarClearance) beginJarClearance();
+            jarClearance.progress = progress * progress * (3 - 2 * progress);
           } else {
             placeJar(restPose, false);
+            if (!jarClearance) beginJarClearance();
+            pushGiftsAside(1);
+            jarClearance.progress = 1;
+            jarClearance.until = time + 650;
             flipAnimation = undefined;
             jarState.isFlipped = false;
             rebuildJarBodies();
@@ -1297,6 +1733,7 @@
 
     function burstJarExplode(onGoal = false) {
       if (jarState.isBurst || jarState.isFlipped || pendingBreak) return;
+      jarClearance = undefined;
       clearTimeout(goalBurstTimer);
       goalBurstTimer = undefined;
       setCrackLevel(3, false);
@@ -1345,7 +1782,7 @@
         banner.classList.add('show');
         bannerTimer = setTimeout(() => banner.classList.remove('show'), 2900);
       }
-      for (const body of wakeJarGifts()) {
+      for (const body of getJarContents()) {
         const dx = body.position.x - jarGeometry.cx - jarPose.x;
         const push = calm ? .55 : 1;
         Body.setVelocity(body, { x: body.velocity.x + Math.sign(dx) * (1.2 + Math.random() * 3) * push, y: body.velocity.y - 2 * push });
@@ -1402,6 +1839,7 @@
 
       // Move the existing pieces into the assembly so the floor no longer draws them.
       assembly = { pieces: glassShards, started: performance.now(), duration: reducedMotion.matches ? 300 : 820 };
+      beginJarClearance(getCavityPoints(jarGeometry, jarConfig.hitbox));
       glassShards = [];
     }
 
@@ -1411,10 +1849,11 @@
 
       const { imgX, imgY, w, h } = jarGeometry;
       const ease = progress * progress * (3 - 2 * progress);
+      const assemblyY = imgY - h * (reducedMotion.matches ? .04 : .24) * (1 - ease);
       const opacity = assembly.pieces.length ? Math.max(0, (progress - .68) / .32) : ease;
       for (const piece of assembly.pieces) {
         const x = piece.x + (imgX + piece.u * w - piece.x) * ease;
-        const y = piece.y + (imgY + piece.v * h - piece.y) * ease;
+        const y = piece.y + (assemblyY + piece.v * h - piece.y) * ease;
         const pieceWidth = piece.w + (piece.relW * w - piece.w) * ease;
         const pieceHeight = piece.h + (piece.relH * h - piece.h) * ease;
         drawShard(piece.image, x, y, pieceWidth, pieceHeight, piece.angle * (1 - ease), 1 - opacity);
@@ -1422,7 +1861,7 @@
       if (opacity > 0) {
         ctx.save();
         ctx.globalAlpha = opacity;
-        ctx.drawImage(getJarArtwork().texture.art, imgX, imgY, w, h);
+        ctx.drawImage(getJarArtwork().texture.art, imgX, assemblyY, w, h);
         ctx.restore();
       }
     }
@@ -1433,6 +1872,7 @@
       pendingBreak = undefined;
       if (assembly) glassShards = assembly.pieces;
       assembly = undefined;
+      jarClearance = undefined;
       if (recallAnimation) finishRecall();
       flipAnimation = undefined;
       shakeAnimation = undefined;
@@ -1452,6 +1892,7 @@
       recallAnimation?.targets.clear();
       pendingDrops.length = 0;
       queuedGiftCount = 0;
+      pendingToss = false;
       restoredGiftBatches = [];
       restoredPositions = [];
       restoreGrid = undefined;
@@ -1517,7 +1958,7 @@
     }
 
     function canBurstOnGoal() {
-      return jarConfig.enabled && jarConfig.goalEnabled && jarConfig.autoBurstOnGoal &&
+      return !isChristmasTree(jarConfig.style) && jarConfig.enabled && jarConfig.goalEnabled && jarConfig.autoBurstOnGoal &&
         !jarState.goalBurstUsed && !jarState.isBurst && !pendingBreak && !jarState.isFlipped && jarState.currentCoins >= (Number(jarConfig.goalTargetCoins) || 500);
     }
 
@@ -1531,7 +1972,7 @@
       document.getElementById('hudGoalCounter').textContent = String(curr.toLocaleString('vi-VN')) + ' / ' + target.toLocaleString('vi-VN') + ' xu';
       document.getElementById('hudGoalFill').style.width = pct + '%';
 
-      if (jarConfig.goalEnabled) {
+      if (jarConfig.goalEnabled && !isChristmasTree(jarConfig.style)) {
         const level = pct >= 90 ? 3 : pct >= 60 ? 2 : pct >= 30 ? 1 : 0;
         if (level > jarState.goalCrackLevel) {
           jarState.goalCrackLevel = level;
@@ -1575,6 +2016,7 @@
     }
 
     function getJarBaseUrl(style) {
+      if (isChristmasTree(style)) return jarConfig.customJarImage || '/builtin/jar/christmas-tree.png';
       return jarConfig.customJarImage || (style === 'fishbowl' ? '/builtin/jar/iridescent_fishbowl_transparent.png' : '');
     }
 
@@ -1584,7 +2026,9 @@
       const image = preloadImage(getJarBaseUrl(style));
       const hasImage = image?.complete && image.naturalWidth > 0;
       ctx.save();
-      if (!hasImage || jarConfig.hideDefaultJarOnCustom === false) drawJarSilhouette(ctx, geom, style, jarConfig.jarScale || 1);
+      if (!isChristmasTree(style) && (!hasImage || jarConfig.hideDefaultJarOnCustom === false)) {
+        drawJarSilhouette(ctx, geom, style, jarConfig.jarScale || 1);
+      }
       if (hasImage) ctx.drawImage(image, imgX, imgY, w, h);
       ctx.restore();
     }
@@ -1896,11 +2340,7 @@
     // 2. Lớp phản chiếu ánh sáng và vệt bóng mặt kính trước (vẽ TRÊN quà)
     function drawGlassFrontReflection(ctx, geom) {
       if (jarConfig.glassRealism === false) return;
-      const hitboxCfg = jarConfig.hitbox || {};
-      const rx = geom.w * (hitboxCfg.radiusX !== undefined ? hitboxCfg.radiusX : 0.315);
-      const ry = geom.h * (hitboxCfg.radiusY !== undefined ? hitboxCfg.radiusY : 0.24);
-      const cavityCy = geom.imgY + geom.h * (hitboxCfg.centerY !== undefined ? hitboxCfg.centerY : 0.58) + (hitboxCfg.offsetY || 0);
-      const cavityCx = geom.cx + (hitboxCfg.offsetX || 0);
+      const { rx, ry, cavityCx, cavityCy } = getJarHitboxMetrics(geom, jarConfig.hitbox);
 
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -1960,8 +2400,7 @@
 
       // c. Tâm lòng hũ & hồng tâm căn chỉnh (Red Crosshair)
       const hitboxCfg = jarConfig.hitbox || {};
-      const cavityCy = geom.imgY + geom.h * (hitboxCfg.centerY !== undefined ? hitboxCfg.centerY : 0.58) + (hitboxCfg.offsetY || 0);
-      const cavityCx = geom.cx + (hitboxCfg.offsetX || 0);
+      const { cavityCx, cavityCy } = getJarHitboxMetrics(geom, hitboxCfg);
 
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 2.0;
@@ -1990,10 +2429,10 @@
     }
 
     // Vẽ một hạt quà vật lý (Gift Sprite)
-    function drawGiftBody(ctx, b) {
-      const { x, y } = b.position;
-      const r = b.giftData?.radius || b.circleRadius || 18;
-      const angle = b.angle;
+    function drawGiftBody(ctx, b, frame) {
+      const { x, y } = frame ?? b.position;
+      const r = frame?.radius ?? (b.giftData?.radius || b.circleRadius || 18);
+      const angle = frame?.angle ?? b.angle;
       const data = b.giftData || {};
 
       ctx.save();
@@ -2008,16 +2447,17 @@
 
       let img = null;
       if (data.iconUrl) {
-        img = preloadImage(data.iconUrl);
+        img = preloadImage(data.iconUrl, true);
       }
 
       if (img && img.complete && img.naturalWidth > 0) {
         const fit = (r * 2) / Math.max(img.naturalWidth, img.naturalHeight);
         const w = img.naturalWidth * fit;
         const h = img.naturalHeight * fit;
-        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        const center = b.giftImageCenter;
+        ctx.drawImage(img, -w / 2 - (center?.x || 0) * r, -h / 2 - (center?.y || 0) * r, w, h);
       } else {
-        // Fallback: Vẽ huy hiệu bo tròn kèm emoji thông minh
+        // Fallback: vẽ ô quà cùng kích thước với thân vật lý.
         const coins = data.coins || 1;
         let bgGrad = ctx.createLinearGradient(-r, -r, r, r);
         if (coins === 1) {
@@ -2033,9 +2473,7 @@
         }
 
         ctx.fillStyle = bgGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(-r, -r, r * 2, r * 2);
 
         // Biểu tượng Emoji
         let emoji = '🎁';
@@ -2062,20 +2500,71 @@
     let lastTime = performance.now();
     let physicsTime = 0;
 
+    function drawTreeGiftsInFront(now) {
+      for (const body of giftBodies) {
+        if (body.treeHang) continue;
+        const radius = body.giftData.radius;
+        if (body.position.y + radius >= 0 && body.position.y - radius <= height) drawGiftBody(ctx, body);
+      }
+      for (const body of giftBodies) {
+        if (!body.treeHang) continue;
+        const frame = getHangingGiftFrame(body, now);
+        drawTreeGiftThread(ctx, frame);
+        drawGiftBody(ctx, body, frame);
+      }
+    }
+
+    function drawJarGifts() {
+      let cavity;
+      if (jarConfig.clipGiftsToJar && !jarState.isBurst && currentCavityPoints.length > 2) {
+        cavity = new Path2D();
+        currentCavityPoints.forEach((point, index) => {
+          const { x, y } = jarPose === restPose ? point : jarPoint(point);
+          if (index) cavity.lineTo(x, y);
+          else cavity.moveTo(x, y);
+        });
+        cavity.closePath();
+      }
+      for (const body of giftBodies) {
+        const radius = body.giftData.radius;
+        if (body.position.y + radius < 0 || body.position.y - radius > height) continue;
+        const local = cavity && jarPose !== restPose ? jarPoint(body.position, jarPose, true) : body.position;
+        if (cavity && !airborneGifts.has(body) && !releasedJarGifts.has(body) && local.y - radius > jarGeometry.mouthY &&
+            Math.abs(local.x - jarGeometry.cx) < jarGeometry.w * .56 && isInsideCavity(local, currentCavityPoints)) {
+          ctx.save();
+          ctx.clip(cavity);
+          drawGiftBody(ctx, body);
+          ctx.restore();
+        } else {
+          drawGiftBody(ctx, body);
+        }
+      }
+    }
+
     function renderLoop(time) {
       requestAnimationFrame(renderLoop);
       const dt = Math.min(50, time - lastTime);
       lastTime = time;
       if (!jarConfig.enabled) return;
-      if (assembly && time - assembly.started >= assembly.duration) {
-        assembly = undefined;
-        jarState.isBurst = false;
-        resetJarCracks();
-        rebuildJarBodies();
-        updateGoal();
+      const tree = isChristmasTree(jarConfig.style);
+      const now = tree ? Date.now() : 0;
+      if (assembly) {
+        const progress = Math.min(1, (time - assembly.started) / assembly.duration);
+        jarClearance.progress = progress * progress * (3 - 2 * progress);
+        if (progress >= 1) {
+          pushGiftsAside(1);
+          jarClearance.until = time + 650;
+          assembly = undefined;
+          jarState.isBurst = false;
+          resetJarCracks();
+          rebuildJarBodies();
+          updateGoal();
+        }
       }
       spawnRestoredGifts();
       spawnPendingGifts(time);
+      if (tree) advanceTreeGifts(now);
+      if (pendingToss && !tossInProgress() && tossJarGifts()) pendingToss = false;
       advanceAirborneGifts(time);
       physicsTime += Math.max(0, dt);
       const step = 1000 / 120;
@@ -2086,11 +2575,16 @@
         updateFlipGiftPhysics();
         physicsTime -= step;
       }
+      if (jarClearance?.progress > 0) {
+        pushGiftsAside(jarClearance.progress);
+        if (time >= jarClearance.until) jarClearance = undefined;
+      }
+      releaseStalledOverflow();
 
       if (jarConfig.enableFloorAccumulation === false) {
         for (let i = giftBodies.length - 1; i >= 0; i--) {
           const body = giftBodies[i];
-          if (!body.giftData.retainedAfterBreak && body.position.y - body.giftData.radius > height + 40) {
+          if (!body.treeHang && !body.giftData.retainedAfterBreak && body.position.y - body.giftData.radius > height + 40) {
             World.remove(engine.world, body);
             forgetRecallGift(body);
             releasedJarGifts.delete(body);
@@ -2113,7 +2607,7 @@
 
       // --- LAYER 0: HÀO QUANG NEON (AURA GLOW) ---
       if (!jarState.isBurst) {
-        drawAuraGlow(ctx, jarGeometry);
+        if (!tree) drawAuraGlow(ctx, jarGeometry);
       }
 
       // --- LAYER 1: MẶT SAU & THÂN THỦY TINH TRONG SUỐT (BASE BOWL) ---
@@ -2130,34 +2624,12 @@
       // Matter bodies already live in screen coordinates. The glass alone uses the visual transform.
       ctx.save();
       ctx.setTransform(sceneTransform);
-      let cavity;
-      if (jarConfig.clipGiftsToJar && !jarState.isBurst && currentCavityPoints.length > 2) {
-        cavity = new Path2D();
-        currentCavityPoints.forEach((point, index) => {
-          const { x, y } = jarPose === restPose ? point : jarPoint(point);
-          if (index) cavity.lineTo(x, y);
-          else cavity.moveTo(x, y);
-        });
-        cavity.closePath();
-      }
-      for (const body of giftBodies) {
-        const radius = body.giftData.radius;
-        if (body.position.y + radius < 0 || body.position.y - radius > height) continue;
-        const local = cavity && jarPose !== restPose ? jarPoint(body.position, jarPose, true) : body.position;
-        if (cavity && !releasedJarGifts.has(body) && local.y - radius > jarGeometry.mouthY && Math.abs(local.x - cx) < jarGeometry.w * .56 &&
-            isInsideCavity(local, currentCavityPoints)) {
-          ctx.save();
-          ctx.clip(cavity);
-          drawGiftBody(ctx, body);
-          ctx.restore();
-        } else {
-          drawGiftBody(ctx, body);
-        }
-      }
+      if (tree) drawTreeGiftsInFront(now);
+      else drawJarGifts();
       ctx.restore();
 
       // --- LAYER 4: HIỆU ỨNG PHẢN CHIẾU ÁNH BÓNG MẶT KÍNH TRƯỚC (QUÉT LÊN TRÊN QUÀ) ---
-      if (!jarState.isBurst) {
+      if (!tree && !jarState.isBurst) {
         drawGlassFrontReflection(ctx, jarGeometry);
       }
 
@@ -2172,7 +2644,7 @@
       }
 
       // --- LAYER 7: HIỆU ỨNG DẢI SÁNG LẤP LÁNH CHẠY QUANH VIỀN HŨ (60FPS CAUSTIC SHIMMER & SPARKLES) ---
-      if (!jarState.isBurst) {
+      if (!tree && !jarState.isBurst) {
         if (!reducedMotion.matches) drawRealisticRimShimmer(ctx, jarGeometry, time);
       }
 
@@ -2239,10 +2711,23 @@
     function applyJarConfig(config) {
       const previous = jarConfig;
       jarConfig = { ...previous, ...config };
+      const wasTree = isChristmasTree(previous.style);
+      const tree = isChristmasTree(jarConfig.style);
+      if (tree !== wasTree) {
+        if (wasTree) {
+          const now = Date.now();
+          for (const body of giftBodies) {
+            if (body.treeHang) releaseTreeGift(body, now);
+          }
+        }
+        resetVisualEffects();
+        pendingToss = false;
+        restoreGrid = undefined;
+      }
       document.getElementById('stage-container').hidden = !jarConfig.enabled;
       AudioEngine.enabled = !previewMode && jarConfig.soundEnabled !== false;
       AudioEngine.volume = Number(jarConfig.soundVolume ?? 0.7);
-      engine.world.gravity.y = (Number(jarConfig.gravity) || 1) * giftFallSpeed();
+      engine.world.gravity.y = giftGravity(jarConfig) * giftFallSpeed();
 
       const oldPace = giftFallPace(previous);
       const newPace = giftFallPace();
@@ -2267,6 +2752,7 @@
         nextDropAt = 0;
       }
       const changed = (keys) => keys.some(key => JSON.stringify(previous[key]) !== JSON.stringify(jarConfig[key]));
+      const previousWidth = jarGeometry.w;
       if (!configReady || changed(['style', 'jarAspect', 'jarPosX', 'jarPosY', 'jarScale', 'hitbox', 'bounciness'])) {
         if (recallAnimation) finishRecall();
         rebuildJarBodies();
@@ -2274,7 +2760,8 @@
       if (changed(['enableFloorAccumulation'])) {
         giftBodies.forEach(updateGiftCollisionMask);
       }
-      if (changed(['giftScaleGlobal', 'giftSizeSmall', 'giftSizeMedium', 'giftSizeLarge', 'giftSizeVIP', 'giftSizeOverrides'])) {
+      if (tree !== wasTree || (tree && jarGeometry.w !== previousWidth) ||
+          changed(['giftScaleGlobal', 'giftSizeSmall', 'giftSizeMedium', 'giftSizeLarge', 'giftSizeVIP', 'giftSizeOverrides'])) {
         restoreGrid = undefined;
         resizeActiveGiftBodies();
       }
@@ -2321,10 +2808,12 @@
         capacity -= remaining;
       }
 
-      for (const [key, x, y, angle, retained] of snapshot.positions || []) {
+      const tree = isChristmasTree(jarConfig.style);
+      for (const [key, x, y, angle, retained, slot, startedAt] of snapshot.positions || []) {
         const batch = batches.get(key);
         if (!batch?.remaining) continue;
-        restoredPositions.push({ data: batch.data, x: x * width, y: y * height, angle, retained });
+        const treeHang = tree ? restoreTreeGiftHang(slot, startedAt) : null;
+        restoredPositions.push({ data: batch.data, x: x * width, y: y * height, angle, retained, treeHang });
         batch.remaining--;
       }
       restoredPositions.reverse();
@@ -2335,7 +2824,7 @@
       if (!restoreGrid) {
         const smallest = Math.min(...restoredGiftBatches.map(batch => getGiftRadius(batch.data)));
         restoreGrid = {
-          size: smallest * 2 + 2, col: 0, row: 0, floor: 0, inside: true
+          size: smallest * 2 + 2, col: 0, row: 0, floor: 0, inside: !isChristmasTree(jarConfig.style)
         };
       }
       const grid = restoreGrid;
@@ -2376,8 +2865,8 @@
         const radius = getGiftRadius(data);
         const { x, y } = saved || getStoredGiftPosition(radius);
         limitGiftBodies(1);
-        const body = createJarGift(data, x, y, radius, saved?.retained === true, saved?.angle);
-        Matter.Sleeping.set(body, true);
+        const hang = isChristmasTree(jarConfig.style) ? saved?.treeHang : null;
+        createJarGift(data, x, y, radius, saved?.retained === true, saved?.angle, null, hang);
         adjustGiftInventory(data, 1, 0);
         if (!saved && --batch.remaining === 0) restoredGiftBatches.shift();
       }
@@ -2385,15 +2874,20 @@
 
     function saveJarCheckpoint(force = false) {
       if (!jarSessionId || !socket.connected || restoredPositions.length || restoredGiftBatches.length) return;
-      if (!force && !checkpointDirty && (!jarConfig.enabled || giftBodies.every(body => body.isSleeping))) return;
+      if (!force && !checkpointDirty &&
+          (!jarConfig.enabled || giftBodies.every(body => body.speed < .08 && body.angularSpeed < .01))) return;
       const positions = [];
+      const now = Date.now();
       for (const body of giftBodies.slice(-1800)) {
         if (airborneGifts.has(body)) continue;
-        const x = body.position.x / width;
-        const y = body.position.y / height;
+        const visible = body.treeHang ? getHangingGiftFrame(body, now) : body.position;
+        const x = visible.x / width;
+        const y = visible.y / height;
         if (x < 0 || x > 1 || y < 0 || y > 1) continue;
-        positions.push([body.giftData.key, Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000,
-          Math.round(body.angle * 100) / 100, body.giftData.retainedAfterBreak === true]);
+        const record = [body.giftData.key, Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000,
+          Math.round((visible.angle ?? body.angle) * 100) / 100, body.giftData.retainedAfterBreak === true];
+        if (body.treeHang) record.push(body.treeHang.slot, body.treeHang.startedAt);
+        positions.push(record);
       }
       socket.emit('jar_checkpoint', { sessionId: jarSessionId, sequence: jarEventSequence, positions });
       checkpointDirty = false;

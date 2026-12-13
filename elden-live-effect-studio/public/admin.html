@@ -400,7 +400,7 @@
       flex: 1;
     }
 
-    /* Logs & Simulator */
+    /* Logs */
     .log-box {
       background: #080d1a;
       border: 1px solid var(--card-border);
@@ -733,6 +733,12 @@
     .jar-test-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .jar-gift-form { display: grid; grid-template-columns: minmax(130px, 1.35fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
     #jarTestForm { grid-template-columns: minmax(130px, 1fr) 88px auto; }
+    .jar-gift-choice { display: grid; gap: 5px; min-width: 0; color: var(--jar-muted); font-size: .76rem; }
+    .jar-gift-choice .btn { min-height: 44px; text-align: left; white-space: normal; font-size: .85rem; }
+    .jar-gift-choice .btn > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+    .gift-choice-icon { flex: 0 0 auto; display: grid; place-items: center; font-size: 1.4rem; }
+    .gift-search-item { font: inherit; color: #f8fafc; min-width: 0; overflow-wrap: anywhere; }
+    .gift-search-item:focus-visible, .jar-gift-choice .btn:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
     .jar-gift-form label { display: grid; gap: 5px; color: var(--jar-muted); font-size: .76rem; min-width: 0; }
     .jar-gift-form input, .jar-gift-form select { width: 100%; min-width: 0; min-height: 36px; font: inherit; font-size: .85rem; }
     .jar-gift-form button { justify-content: center; }
@@ -813,7 +819,6 @@
         <div class="app-nav-tabs">
           <button class="app-nav-tab active" id="navBtnRules" onclick="switchMainView('rules')">Hiệu ứng quà</button>
           <button class="app-nav-tab" id="navBtnJar" onclick="switchMainView('jar')">Hũ quà trực tiếp</button>
-          <button class="app-nav-tab" id="navBtnSim" onclick="switchMainView('sim')">Giả lập quà</button>
           <button class="app-nav-tab" id="navBtnMedia" onclick="switchMainView('media')">Kho video</button>
           <button class="app-nav-tab" id="navBtnSounds" onclick="switchMainView('sounds')">Âm thanh</button>
           <button class="app-nav-tab" id="navBtnLogs" onclick="switchMainView('logs')">Nhật ký</button>
@@ -890,9 +895,10 @@
               <h2>Thao tác với hũ</h2>
               <div class="jar-actions-grid">
                 <button class="jar-action-btn" onclick="triggerJarAction('shake')"><strong>Rung hũ</strong><span>Làm quà trong hũ nảy lên</span></button>
+                <button class="jar-action-btn" onclick="triggerJarAction('toss')"><strong>Tung và xếp quà</strong><span>Ưu tiên đưa quà lớn vào hũ, rồi lấp chỗ trống bằng quà nhỏ</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('crack')"><strong>Làm nứt</strong><span>Tăng một mức nứt kính</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('flip')"><strong>Lật đổ</strong><span>Nâng lên giữa màn hình rồi đổ quà</span></button>
-                <button class="jar-action-btn" onclick="triggerJarAction('recall')"><strong>Hút quà lớn</strong><span>Lật hũ để hút tối đa 3 quà giá trị nhất bên ngoài</span></button>
+                <button class="jar-action-btn" onclick="triggerJarAction('recall')"><strong>Hút quà lớn</strong><span>Ưu tiên quà giá trị cao bên ngoài theo chỗ trống trong hũ</span></button>
                 <button class="jar-action-btn jar-action-burst" onclick="triggerJarAction('burst')"><strong>Làm vỡ hũ</strong><span>Tung quà và giữ lại mảnh vỡ</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('assemble')"><strong>Ráp hũ mới</strong><span>Gom mảnh vỡ để ráp lại hũ</span></button>
                 <button class="jar-action-btn" onclick="triggerJarAction('clear_shards')"><strong>Dọn mảnh vỡ</strong><span>Chỉ dọn các mảnh kính</span></button>
@@ -920,8 +926,11 @@
                   <button class="btn btn-sm" onclick="quickDropGift('Vũ Trụ TikTok', 44999, 1)">1 vũ trụ</button>
                 </div>
                 <form id="jarTestForm" class="jar-gift-form" onsubmit="event.preventDefault(); dropCustomJarGift();" aria-describedby="jarTestHelp">
-                  <label>Quà tặng<select id="jarCustomGiftSelect" required></select></label>
-                  <label>Số lượng<input type="number" id="jarCustomGiftCount" value="5" min="1" max="50" required></label>
+                  <div class="jar-gift-choice">
+                    <span id="jarTestGiftLabel">Quà tặng</span>
+                    <button class="btn" type="button" id="jarTestGiftButton" aria-haspopup="dialog" aria-labelledby="jarTestGiftLabel jarTestGiftButton" onclick="openGiftPicker({ type: 'jarTest' }, this)">Chọn quà TikTok</button>
+                  </div>
+                  <label>Số lượng<input type="number" id="jarCustomGiftCount" value="1" min="1" max="50" required></label>
                   <button type="submit" class="btn jar-primary">Thả thử</button>
                 </form>
               </div>
@@ -929,7 +938,10 @@
               <section class="jar-test" aria-labelledby="jarGiftActionHeading">
                 <h2 id="jarGiftActionHeading">Quà kích hoạt thao tác</h2>
                 <form id="jarGiftActionForm" class="jar-gift-form">
-                  <label>Loại quà<select id="jarActionGiftSelect" required><option value="">Chọn quà TikTok</option></select></label>
+                  <div class="jar-gift-choice">
+                    <span id="jarActionGiftLabel">Loại quà</span>
+                    <button class="btn" type="button" id="jarActionGiftButton" aria-haspopup="dialog" aria-labelledby="jarActionGiftLabel jarActionGiftButton" onclick="openGiftPicker({ type: 'jarAction' }, this)">Chọn quà TikTok</button>
+                  </div>
                   <label>Thao tác<select id="jarGiftActionSelect" required><option value="">Chọn thao tác</option></select></label>
                   <button type="submit" class="btn jar-primary">Lưu thao tác</button>
                 </form>
@@ -1143,7 +1155,6 @@
               <span style="color: #f59e0b; font-weight: 600;">Lưu ý về lỗi EulerStream:</span> Nếu TikTok hoặc Euler báo lỗi <i>Failed to sign a request: This endpoint requires a Business plan</i>, do EulerStream hạn chế gói ký miễn phí. Bạn có thể:
               <br>• Đăng ký API Key miễn phí tại <a href="https://www.eulerstream.com" target="_blank" style="color: #38bdf8; text-decoration: underline;">eulerstream.com</a> rồi nhập vào ô dưới.
               <br>• Hoặc dán mã Cookie <code>sessionid</code> của bạn (lấy từ F12 TikTok Web) để kết nối trực tiếp không qua Euler.
-              <br>• Hoặc chuyển sang tab <b>🎮 Bắn Test & Giả Lập</b> trên menu để test đầy đủ hiệu ứng ngay lập tức!
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px;">
               <div>
@@ -1212,54 +1223,8 @@
 
     </div>
 
-      <!-- CỘT PHỤ (BÊN DƯỚI NẾU MÀN HÌNH NHỎ): TEST QUÀ & NHẬT KÝ -->
+      <!-- CỘT PHỤ (BÊN DƯỚI NẾU MÀN HÌNH NHỎ): NHẬT KÝ -->
     <div class="side-widgets-grid">
-      <div id="simSection">
-        <!-- Card Giả Lập Test Quà Thông Minh -->
-        <div class="card">
-        <div class="card-title">
-          <span>🎮 Giả Lập Test Quà (Không cần Live)</span>
-        </div>
-
-        <div style="margin-bottom: 12px;">
-          <label style="font-size: 0.78rem; font-weight: 700; color: #94a3b8; display: block; margin-bottom: 4px;">
-            Chọn quà muốn bắn test:
-          </label>
-          <div style="display: flex; gap: 6px;">
-            <select id="simGiftDropdown" style="flex: 1;" onchange="onSimDropdownChange(this.value)">
-              <!-- Nạp danh mục quà -->
-            </select>
-            <button class="btn btn-sm" title="Tìm quà theo tên hoặc số xu" onclick="openGiftPickerForSimulator()">🔍 Tìm</button>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 14px;">
-          <div style="flex: 1;">
-            <span style="font-size: 0.76rem; color: #94a3b8;">Số xu tương ứng:</span>
-            <input type="number" id="simCoinsInput" value="30" min="1" style="width: 100%; font-weight: 700; color: #38bdf8;">
-          </div>
-          <div style="flex: 1;">
-            <span style="font-size: 0.76rem; color: #94a3b8;">Số lượng:</span>
-            <input type="number" id="simCountInput" value="1" min="1" style="width: 100%; font-weight: 700;">
-          </div>
-        </div>
-
-        <button class="btn btn-primary" style="width: 100%; font-weight: 800; padding: 10px;" onclick="executeSimulateGift()">
-          🚀 Bắn Test Quà Này Ngay
-        </button>
-
-        <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--card-border); display: flex; flex-direction: column; gap: 6px;">
-          <span style="font-size: 0.75rem; color: #64748b; font-weight: 700;">Test Nhanh:</span>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn btn-sm" style="flex: 1;" onclick="quickSimulate('Bánh Vòng', 30)">🍩 Bánh Vòng (30 xu)</button>
-            <button class="btn btn-sm" style="flex: 1;" onclick="quickSimulate('Hoa Hồng', 1)">🌹 Hoa Hồng (1 xu)</button>
-            <button class="btn btn-sm" style="flex: 1;" onclick="quickSimulate('Sư Tử', 29999)">🦁 Sư Tử (VIP)</button>
-          </div>
-        </div>
-      </div>
-
-      </div>
-
       <div id="logsSection">
         <!-- Card Nhật Ký Hoạt Động Realtime -->
         <div class="card">
@@ -1328,9 +1293,9 @@
 
   <!-- MODAL 1: BỘ TÌM KIẾM QUÀ TẶNG THEO TÊN HOẶC SỐ XU (SEARCHABLE GIFT PICKER) -->
   <div class="modal-backdrop" id="giftPickerModal" onclick="closeGiftPicker(event)">
-    <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="giftPickerHeading" onclick="event.stopPropagation()">
       <div class="card-title" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-        <span>🎁 Chọn Quà Tặng (Kèm Icon Ảnh TikTok Thực Tế)</span>
+        <span id="giftPickerHeading">Chọn quà TikTok</span>
         <div style="display: flex; gap: 6px;">
           <button class="btn btn-sm btn-primary" onclick="refreshGiftsFromTikTok()" title="Tải icon mới nhất từ phòng live TikTok">🔄 Tải Icon TikTok</button>
           <button class="btn btn-sm" onclick="closeGiftPickerDirect()">✕ Đóng</button>
@@ -1338,19 +1303,19 @@
       </div>
 
       <div style="margin-bottom: 12px;">
-        <input type="text" id="giftSearchInput" placeholder="🔍 Gõ tên quà (vd: Bánh Vòng) HOẶC gõ số xu (vd: 30, 99, 100, 1000)..." style="width: 100%; font-size: 0.95rem; padding: 10px 14px;" oninput="filterGiftPicker()">
+        <input type="search" id="giftSearchInput" aria-label="Tìm theo tên hoặc số xu" placeholder="Tìm theo tên hoặc số xu" style="width: 100%; font-size: 0.95rem; padding: 10px 14px;" oninput="filterGiftPicker()">
       </div>
 
       <!-- Filter chips -->
       <div style="display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;">
-        <button class="chip-filter active" id="chipAll" onclick="setGiftCategoryFilter('all')">Tất cả</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('1')">1 xu</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('low')">2 - 9 xu</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('popular')">30 xu (Bánh Vòng)</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('high')">99 - 198 xu</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('vip')">199 - 499 xu</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('super')">500+ xu</button>
-        <button class="chip-filter" onclick="setGiftCategoryFilter('ultra')">Đại Gia</button>
+        <button class="chip-filter active" id="chipAll" onclick="setGiftCategoryFilter('all', this)">Tất cả</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('1', this)">1 xu</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('low', this)">2 - 9 xu</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('popular', this)">30 xu (Bánh Vòng)</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('high', this)">99 - 198 xu</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('vip', this)">199 - 499 xu</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('super', this)">500+ xu</button>
+        <button class="chip-filter" onclick="setGiftCategoryFilter('ultra', this)">Đại Gia</button>
       </div>
 
       <!-- Grid danh sách quà -->
@@ -1529,7 +1494,6 @@
     const studioViews = {
       rules: ['Hiệu ứng quà', 'Gán video cho quà TikTok và kiểm tra trên nguồn OBS.'],
       jar: ['Điều khiển hũ', 'Xem trước, thử quà và điều khiển hũ trong phiên LIVE.'],
-      sim: ['Giả lập quà', 'Kiểm tra quy tắc video và hũ với quà thử.'],
       media: ['Kho video', 'Tải lên, xem trước và quản lý tệp hiệu ứng.'],
       sounds: ['Hiệu ứng âm thanh', 'Tải âm thanh lên và thiết lập các nút phát nhanh.'],
       logs: ['Nhật ký LIVE', 'Theo dõi sự kiện quà và kết quả kích hoạt.'],
@@ -1544,10 +1508,10 @@
       const [title, hint] = studioViews[view];
       document.getElementById('studioPageTitle').textContent = title;
       document.getElementById('studioPageHint').textContent = hint;
-      document.getElementById('studioObsActions').hidden = !['rules','sim','all'].includes(view);
+      document.getElementById('studioObsActions').hidden = !['rules','all'].includes(view);
       localStorage.setItem('elden_admin_view', view);
 
-      const navTabs = ['jar', 'rules', 'sim', 'media', 'sounds', 'logs', 'all'];
+      const navTabs = ['jar', 'rules', 'media', 'sounds', 'logs', 'all'];
       navTabs.forEach(v => {
         const btn = document.getElementById(`navBtn${v.charAt(0).toUpperCase() + v.slice(1)}`);
         if (btn) {
@@ -1558,7 +1522,6 @@
 
       const secJar = document.getElementById('jarSection');
       const secRules = document.getElementById('rulesSection');
-      const secSim = document.getElementById('simSection');
       const secMedia = document.getElementById('mediaSectionInline');
       const secSounds = document.getElementById('soundSection');
       const secLogs = document.getElementById('logsSection');
@@ -1566,14 +1529,12 @@
       if (view === 'all') {
         if (secJar) secJar.style.display = 'block';
         if (secRules) secRules.style.display = 'block';
-        if (secSim) secSim.style.display = 'block';
         if (secMedia) secMedia.style.display = 'block';
         secSounds.style.display = 'block';
         if (secLogs) secLogs.style.display = 'block';
       } else {
         if (secJar) secJar.style.display = view === 'jar' ? 'block' : 'none';
         if (secRules) secRules.style.display = view === 'rules' ? 'block' : 'none';
-        if (secSim) secSim.style.display = view === 'sim' ? 'block' : 'none';
         if (secMedia) secMedia.style.display = view === 'media' ? 'block' : 'none';
         secSounds.style.display = view === 'sounds' ? 'block' : 'none';
         if (secLogs) secLogs.style.display = view === 'logs' ? 'block' : 'none';
@@ -1625,7 +1586,8 @@
     let isWaitingLive = false;
     let currentView = 'table';
     let activeEditingRuleIdx = null; // index rule đang mở modal pool
-    let activeTargetForGiftPicker = null; // { type: 'rule', rIdx: 0 } hoặc { type: 'sim' }
+    let activeTargetForGiftPicker = null;
+    let giftPickerOpener;
     let currentGiftCategoryFilter = 'all';
 
     // Bảng màu rực rỡ phân biệt từng video trong pool %
@@ -1650,7 +1612,6 @@
         }
       } catch (_) {}
       setupSocket();
-      populateSimulatorDropdown();
       filterGiftPicker();
       initJarPanel();
       await loadTikTokSettings();
@@ -1743,7 +1704,6 @@
         if (data.success) {
           currentRules = data.rules;
           renderCurrentView();
-          populateSimulatorDropdown();
         }
       } catch (e) { console.error('Lỗi lấy rules:', e); }
     }
@@ -2311,34 +2271,33 @@
     // MODAL CHỌN QUÀ TẶNG THÔNG MINH (SEARCH THEO TÊN HOẶC XU)
     // ========================================================
     function openGiftPickerForRule(rIdx) {
-      activeTargetForGiftPicker = { type: 'rule', rIdx };
-      document.getElementById('giftSearchInput').value = '';
-      currentGiftCategoryFilter = 'all';
-      filterGiftPicker();
-      document.getElementById('giftPickerModal').classList.add('open');
-      document.getElementById('giftSearchInput').focus();
+      openGiftPicker({ type: 'rule', rIdx });
     }
 
-    function openGiftPickerForSimulator() {
-      activeTargetForGiftPicker = { type: 'sim' };
-      document.getElementById('giftSearchInput').value = '';
-      currentGiftCategoryFilter = 'all';
-      filterGiftPicker();
+    function openGiftPicker(target, opener) {
+      activeTargetForGiftPicker = target;
+      giftPickerOpener = opener;
+      const search = document.getElementById('giftSearchInput');
+      search.value = '';
+      setGiftCategoryFilter('all');
       document.getElementById('giftPickerModal').classList.add('open');
-      document.getElementById('giftSearchInput').focus();
+      search.focus();
     }
 
     function closeGiftPickerDirect() {
       document.getElementById('giftPickerModal').classList.remove('open');
+      activeTargetForGiftPicker = null;
+      giftPickerOpener?.focus();
+      giftPickerOpener = null;
     }
     function closeGiftPicker(e) {
       if (e.target.id === 'giftPickerModal') closeGiftPickerDirect();
     }
 
-    function setGiftCategoryFilter(cat) {
+    function setGiftCategoryFilter(cat, selected = document.getElementById('chipAll')) {
       currentGiftCategoryFilter = cat;
       document.querySelectorAll('.chip-filter').forEach(btn => btn.classList.remove('active'));
-      event.target.classList.add('active');
+      selected.classList.add('active');
       filterGiftPicker();
     }
 
@@ -2366,36 +2325,61 @@
         return;
       }
 
-      // Giới hạn hiển thị 120 quà đầu tiên khi không có từ khóa để giao diện siêu mượt
-      const maxDisplay = (!q && currentGiftCategoryFilter === 'all') ? 120 : filtered.length;
-      const toShow = filtered.slice(0, maxDisplay);
-
-      toShow.forEach(gift => {
-        const item = document.createElement('div');
+      const showFullCatalog = activeTargetForGiftPicker?.type?.startsWith('jar');
+      const maxDisplay = !showFullCatalog && !q && currentGiftCategoryFilter === 'all' ? 120 : filtered.length;
+      const items = document.createDocumentFragment();
+      for (const gift of filtered.slice(0, maxDisplay)) {
+        const item = document.createElement('button');
+        item.type = 'button';
         item.className = 'gift-search-item';
-        const iconDisplay = gift.iconUrl 
-          ? `<img src="${gift.iconUrl}" style="width: 44px; height: 44px; object-fit: contain; border-radius: 8px; margin-bottom: 4px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><div style="font-size: 2rem; display: none;">${gift.icon || '🎁'}</div>`
-          : `<div style="font-size: 2rem; margin-bottom: 4px;">${gift.icon || '🎁'}</div>`;
-        item.innerHTML = `
-          ${iconDisplay}
-          <div style="font-weight: 700; font-size: 0.85rem; color: #f8fafc; text-align: center;">${escapeHtml(gift.name)}</div>
-          <div style="background: #0284c7; color: #fff; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 800; margin-top: 4px;">${gift.coins} xu</div>
-        `;
-        item.onclick = () => selectGiftFromPicker(gift);
-        grid.appendChild(item);
-      });
-
-      if (filtered.length > maxDisplay) {
-        const notice = document.createElement('div');
-        notice.style.gridColumn = '1/-1';
-        notice.style.textAlign = 'center';
-        notice.style.padding = '12px';
-        notice.style.color = '#94a3b8';
-        notice.style.fontSize = '0.8rem';
-        notice.innerText = `Đang hiển thị ${maxDisplay} / ${filtered.length} món quà. Gõ tên hoặc số xu ở ô tìm kiếm để lọc ngay lập tức!`;
-        grid.appendChild(notice);
+        const name = document.createElement('strong');
+        name.textContent = gift.name;
+        const coins = document.createElement('small');
+        coins.textContent = gift.coins + ' xu';
+        item.append(createGiftChoiceIcon(gift, 44, true), name, coins);
+        item.addEventListener('click', () => selectGiftFromPicker(gift));
+        items.append(item);
       }
+      grid.append(items);
     }
+
+    function createGiftChoiceIcon(gift, size, lazy = false) {
+      const icon = document.createElement('span');
+      icon.className = 'gift-choice-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.style.width = icon.style.height = size + 'px';
+      const showFallback = () => { icon.textContent = gift.icon || '🎁'; };
+      if (gift.iconUrl) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.width = image.height = size;
+        image.style.objectFit = 'contain';
+        image.loading = lazy ? 'lazy' : 'eager';
+        image.addEventListener('error', showFallback, { once: true });
+        image.src = gift.iconUrl;
+        icon.append(image);
+      } else showFallback();
+      return icon;
+    }
+
+    document.getElementById('giftPickerModal').addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeGiftPickerDirect();
+      }
+      if (event.key === 'Tab') {
+        const controls = event.currentTarget.querySelectorAll('button:not([disabled]), input');
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
 
     async function refreshGiftsFromTikTok() {
       try {
@@ -2404,9 +2388,9 @@
         if (data.success && Array.isArray(data.gifts) && data.gifts.length > 0) {
           TIKTOK_GIFTS_CATALOG.length = 0;
           TIKTOK_GIFTS_CATALOG.push(...data.gifts);
+          populateJarCustomGiftSelect();
           filterGiftPicker();
           renderCurrentView();
-          populateSimulatorDropdown();
           alert(`✅ Đã đồng bộ thành công ${data.gifts.length} món quà kèm icon ảnh thực tế từ TikTok Việt Nam!`);
         } else {
           alert('ℹ️ Danh mục quà tặng và icon ảnh TikTok đã được tải đầy đủ.');
@@ -2427,27 +2411,15 @@
           currentRules[rIdx].minCoins = gift.coins;
           currentRules[rIdx].iconUrl = gift.iconUrl || '';
           renderCurrentView();
-          populateSimulatorDropdown();
           triggerAutoSave();
         }
-      } else if (activeTargetForGiftPicker.type === 'sim') {
-        document.getElementById('simCoinsInput').value = gift.coins;
-        const dropdown = document.getElementById('simGiftDropdown');
-        let exists = false;
-        for (let i = 0; i < dropdown.options.length; i++) {
-          if (dropdown.options[i].value.toLowerCase() === gift.name.toLowerCase()) {
-            dropdown.selectedIndex = i;
-            exists = true;
-            break;
-          }
-        }
-        if (!exists) {
-          const opt = document.createElement('option');
-          opt.value = gift.name;
-          opt.innerText = `${gift.icon || '🎁'} ${gift.name} (${gift.coins} xu)`;
-          dropdown.appendChild(opt);
-          dropdown.value = gift.name;
-        }
+      } else if (activeTargetForGiftPicker.type === 'jarTest') {
+        jarTestGift = gift;
+        renderJarGiftChoice(jarTestGiftButton, gift);
+      } else if (activeTargetForGiftPicker.type === 'jarAction') {
+        jarActionGift = gift;
+        renderJarGiftChoice(jarActionGiftButton, gift);
+        updateGiftActionSelection();
       }
 
       closeGiftPickerDirect();
@@ -2812,63 +2784,6 @@
     }
 
     // ========================================================
-    // BỘ GIẢ LẬP TEST QUÀ (SIMULATOR)
-    // ========================================================
-    function populateSimulatorDropdown() {
-      const select = document.getElementById('simGiftDropdown');
-      select.innerHTML = '';
-
-      // Ưu tiên quà đang được cấu hình trong Rules
-      const ruleGifts = currentRules
-        .filter(r => r.enabled && r.giftName)
-        .map(r => r.giftName);
-
-      const uniqueGifts = [...new Set([...ruleGifts, 'Bánh Vòng', 'Hoa Hồng', 'Thả Tim Cho Tôi', 'Trà Sữa', 'Kính Râm', 'Sư Tử'])];
-
-      uniqueGifts.forEach(name => {
-        const found = TIKTOK_GIFTS_CATALOG.find(g => g.name.toLowerCase() === name.toLowerCase());
-        const icon = found ? found.icon : '🎁';
-        const coins = found ? found.coins : 30;
-        select.innerHTML += `<option value="${name}">${icon} ${name} (${coins} xu)</option>`;
-      });
-
-      onSimDropdownChange(select.value);
-    }
-
-    function onSimDropdownChange(giftName) {
-      const found = TIKTOK_GIFTS_CATALOG.find(g => g.name.toLowerCase() === (giftName || '').toLowerCase());
-      if (found) {
-        document.getElementById('simCoinsInput').value = found.coins;
-      }
-    }
-
-    async function executeSimulateGift() {
-      const select = document.getElementById('simGiftDropdown');
-      const giftName = select.value || 'Bánh Vòng';
-      const coins = Number(document.getElementById('simCoinsInput').value) || 30;
-      const count = Number(document.getElementById('simCountInput').value) || 1;
-      const found = TIKTOK_GIFTS_CATALOG.find(g => g.name.toLowerCase() === giftName.toLowerCase());
-      const giftId = found ? found.id : '';
-      const iconUrl = found ? found.iconUrl : '';
-      await simulate('Stream_Tester', giftName, coins, count, giftId, iconUrl);
-    }
-
-    async function quickSimulate(giftName, coins) {
-      const found = TIKTOK_GIFTS_CATALOG.find(g => g.name.toLowerCase() === giftName.toLowerCase());
-      const giftId = found ? found.id : '';
-      const iconUrl = found ? found.iconUrl : '';
-      await simulate('Stream_Tester', giftName, coins, 1, giftId, iconUrl);
-    }
-
-    async function simulate(sender, giftName, diamondCount, repeatCount, giftId = '', iconUrl = '') {
-      await fetch('/api/simulate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sender, giftName, diamondCount, repeatCount, giftId, iconUrl })
-      });
-    }
-
-    // ========================================================
     // XEM TRƯỚC VIDEO (PREVIEW MODAL)
     // ========================================================
     function openPreview(name, fileUrl) {
@@ -3223,7 +3138,6 @@
           TIKTOK_GIFTS_CATALOG.length = 0;
           TIKTOK_GIFTS_CATALOG.push(...gifts);
           renderCurrentView();
-          populateSimulatorDropdown();
           populateJarCustomGiftSelect();
           filterGiftPicker();
         }
@@ -3665,19 +3579,47 @@ async function setJarPositionPreset(x, y, scale) {
         ({ dropped }) => 'Đã gửi ' + dropped.count + ' × ' + dropped.giftName + '.');
     }
 
+    let jarTestGift;
+    let jarActionGift;
+    const jarTestGiftButton = document.getElementById('jarTestGiftButton');
+    const jarActionGiftButton = document.getElementById('jarActionGiftButton');
+
+    function jarCatalogGiftKey(gift) {
+      const name = String(gift.name || '').trim();
+      const id = String(gift.id ?? '').trim();
+      return id && id !== 'custom' ? 'id:' + id : 'name:' + name.normalize('NFC').toLocaleLowerCase('vi');
+    }
+
+    function renderJarGiftChoice(button, gift) {
+      if (!gift) {
+        button.textContent = 'Chọn quà TikTok';
+        return;
+      }
+      const text = document.createElement('span');
+      text.textContent = gift.name + ' (' + gift.coins + ' xu)';
+      button.replaceChildren(createGiftChoiceIcon(gift, 28), text);
+    }
+
     function populateJarCustomGiftSelect() {
-      const select = document.getElementById('jarCustomGiftSelect');
-      const selected = select.value;
-      select.replaceChildren(...TIKTOK_GIFTS_CATALOG.map((gift, index) =>
-        new Option(gift.name + ' (' + gift.coins + ' xu)', String(gift.id ?? index))));
-      if (Array.from(select.options).some(option => option.value === selected)) select.value = selected;
-      populateJarGiftActionSelect();
+      const catalog = TIKTOK_GIFTS_CATALOG;
+      const lookup = selected => selected && catalog.find(gift => jarCatalogGiftKey(gift) === jarCatalogGiftKey(selected));
+      jarTestGift = lookup(jarTestGift) || catalog[0];
+      jarActionGift = lookup(jarActionGift);
+      renderJarGiftChoice(jarTestGiftButton, jarTestGift);
+      renderJarGiftChoice(jarActionGiftButton, jarActionGift);
+      for (const gift of catalog) {
+        const name = String(gift.name || '').trim();
+        if (name) addGiftSizeOption(jarCatalogGiftKey(gift), name, name + ' (' + gift.coins + ' xu)');
+      }
+      updateGiftActionSelection();
     }
 
     function dropCustomJarGift() {
-      const select = document.getElementById('jarCustomGiftSelect');
-      const gift = TIKTOK_GIFTS_CATALOG[select.selectedIndex];
-      if (!gift) return;
+      const gift = jarTestGift;
+      if (!gift) {
+        jarTestGiftButton.focus();
+        return;
+      }
       return sendJarCommand('drop', {
         giftId: gift.id, giftName: gift.name, coins: gift.coins, iconUrl: gift.iconUrl,
         count: Number(document.getElementById('jarCustomGiftCount').value)
@@ -3685,11 +3627,10 @@ async function setJarPositionPreset(x, y, scale) {
     }
 
     const giftActionLabels = {
-      shake: 'Rung hũ', crack: 'Làm nứt', flip: 'Lật đổ', recall: 'Hút quà lớn', burst: 'Làm vỡ hũ',
+      toss: 'Tung và xếp quà', shake: 'Rung hũ', crack: 'Làm nứt', flip: 'Lật đổ', recall: 'Hút quà lớn', burst: 'Làm vỡ hũ',
       assemble: 'Ráp hũ mới', clear_shards: 'Dọn mảnh vỡ', clear: 'Dọn quà', reset: 'Đặt lại mục tiêu'
     };
     const giftActionForm = document.getElementById('jarGiftActionForm');
-    const actionGiftSelect = document.getElementById('jarActionGiftSelect');
     const actionSelect = document.getElementById('jarGiftActionSelect');
     const giftSizeForm = document.getElementById('jarGiftSizeForm');
     const sizeGiftSelect = document.getElementById('jarSizeGiftSelect');
@@ -3697,26 +3638,6 @@ async function setJarPositionPreset(x, y, scale) {
     const sizeGiftKeys = new Set();
     let renderedGiftActions;
     let giftActionSaveQueue = Promise.resolve();
-
-    function populateJarGiftActionSelect() {
-      const selected = actionGiftSelect.value;
-      const options = new Map();
-      for (const gift of TIKTOK_GIFTS_CATALOG) {
-        const name = String(gift.name || '').trim();
-        if (!name) continue;
-        const id = String(gift.id ?? '').trim();
-        const key = id && id !== 'custom' ? 'id:' + id : 'name:' + name.normalize('NFC').toLocaleLowerCase('vi');
-        if (options.has(key)) continue;
-        const label = name + ' (' + gift.coins + ' xu)';
-        const option = new Option(label, key);
-        option.dataset.giftName = name;
-        options.set(key, option);
-        addGiftSizeOption(key, name, label);
-      }
-      actionGiftSelect.replaceChildren(new Option('Chọn quà TikTok', ''), ...options.values());
-      if (options.has(selected)) actionGiftSelect.value = selected;
-      updateGiftActionSelection();
-    }
 
     function addGiftSizeOption(key, name, label = name) {
       if (!key || !name || sizeGiftKeys.has(key)) return;
@@ -3753,7 +3674,7 @@ async function setJarPositionPreset(x, y, scale) {
     });
 
     function updateGiftActionSelection() {
-      actionSelect.value = currentJarConfig.giftActions?.[actionGiftSelect.value]?.action || '';
+      actionSelect.value = jarActionGift ? currentJarConfig.giftActions?.[jarCatalogGiftKey(jarActionGift)]?.action || '' : '';
     }
 
     async function saveGiftAction(payload) {
@@ -3826,11 +3747,17 @@ async function setJarPositionPreset(x, y, scale) {
     }
 
     actionSelect.append(...Object.entries(giftActionLabels).map(([value, label]) => new Option(label, value)));
-    actionGiftSelect.addEventListener('change', updateGiftActionSelection);
     giftActionForm.addEventListener('submit', event => {
       event.preventDefault();
-      const giftKey = actionGiftSelect.value;
-      const giftName = actionGiftSelect.selectedOptions[0].dataset.giftName;
+      if (!jarActionGift) {
+        const status = document.getElementById('jarGiftActionFeedback');
+        status.dataset.error = 'true';
+        status.textContent = 'Chọn quà để gán thao tác.';
+        jarActionGiftButton.focus();
+        return;
+      }
+      const giftKey = jarCatalogGiftKey(jarActionGift);
+      const giftName = jarActionGift.name;
       const action = actionSelect.value;
       updateGiftActionRule({ giftKey, giftName, action }, giftActionForm.querySelector('button'), 'Đã gán thao tác cho ' + giftName + '.');
     });

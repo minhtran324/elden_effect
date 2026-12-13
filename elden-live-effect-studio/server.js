@@ -10,6 +10,7 @@ import { execFile, execFileSync, execSync, spawn } from 'child_process';
 import { promisify } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 import ffmpegPath from 'ffmpeg-static';
+import { OBS_RECONNECT_SCRIPT } from './public/builtin/obs/reconnect-script.js';
 import {
   UPDATE_ASSET_NAME, UPDATE_SIZE_LIMIT, JAR_LIBRARY_DIR, JAR_LIBRARY_MANIFEST, installedStudioVersion,
   installStudioUpdate, isNewerVersion, jarLibraryAssets, parseVersion, recoverStudioUpdate,
@@ -43,7 +44,7 @@ const TEMPLATES_FILE = path.join(__dirname, 'jar_templates.json');
 const TEMPLATES_DIR = path.join(__dirname, 'public', 'uploads', 'templates');
 const TIKTOK_SETTINGS_FILE = path.join(__dirname, 'tiktok_settings.json');
 const BUILTIN_JAR_DIR = path.join(__dirname, 'public', 'builtin', 'jar');
-const BUILTIN_JAR_ART = new Set(['iridescent_fishbowl_transparent.png', 'iridescent_fishbowl_front_overlay.png']);
+const BUILTIN_JAR_ART = new Set(['iridescent_fishbowl_transparent.png', 'iridescent_fishbowl_front_overlay.png', 'christmas-tree.png']);
 
 function loadTikTokSettings() {
   try {
@@ -167,7 +168,34 @@ const FISHBOWL_SKIN = {
   jarAspect: 'square'
 };
 
-const JAR_GIFT_ACTIONS = new Set(['shake', 'crack', 'flip', 'recall', 'burst', 'assemble', 'clear_shards', 'clear', 'reset']);
+const CHRISTMAS_TREE_TEMPLATE = {
+  id: 'builtin-christmas-tree',
+  name: 'Cây thông Noel',
+  imageUrl: '/builtin/jar/christmas-tree.png',
+  aspect: 'vertical',
+  canvasWidth: 360,
+  canvasHeight: 480,
+  padding: { top: 20, bottom: 24, left: 20, right: 20 },
+  builtIn: true,
+  stateData: {
+    design: {
+      style: 'christmas_tree',
+      hideDefaultJarOnCustom: true,
+      shimmerRimEffect: false,
+      shimmerSparkles: false,
+      clipGiftsToJar: false,
+      glassRealism: false,
+      jarPosX: 50,
+      jarPosY: 70,
+      jarScale: 1,
+      stickers: [],
+      decorImage: '',
+      decorText: ''
+    }
+  }
+};
+
+const JAR_GIFT_ACTIONS = new Set(['shake', 'toss', 'crack', 'flip', 'recall', 'burst', 'assemble', 'clear_shards', 'clear', 'reset']);
 const JAR_ACTIONS = new Set([...JAR_GIFT_ACTIONS, 'remove_gift_type']);
 const DEFAULT_JAR_CONFIG = {
   enabled: true,
@@ -390,8 +418,11 @@ io.on('connection', socket => {
     const view = socket.data.jarView;
     if (!view || snapshot?.sessionId !== jarSession.id || snapshot.sequence !== jarSession.sequence ||
         !Array.isArray(snapshot.positions) || snapshot.positions.length > 1800) return;
+    const latestStart = Date.now() + 10_000;
     const positions = snapshot.positions.filter(item =>
-      Array.isArray(item) && item.length === 5 && jarSession.gifts.has(item[0]) &&
+      Array.isArray(item) && jarSession.gifts.has(item[0]) &&
+      (item.length === 5 || (item.length === 7 && Number.isInteger(item[5]) &&
+        item[5] >= 0 && item[5] < 256 && Number.isFinite(item[6]) && item[6] >= 0 && item[6] <= latestStart)) &&
       item.slice(1, 4).every(Number.isFinite) && typeof item[4] === 'boolean' &&
       item[1] >= 0 && item[1] <= 1 && item[2] >= 0 && item[2] <= 1);
     jarSession.checkpoints.set(view, positions);
@@ -439,6 +470,10 @@ const decorUpload = multer({
 });
 
 app.use(express.json());
+app.use(['/jar.html', '/overlay.html'], (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 // Keep old saved template URLs usable even if the bundled art was not in the uploads folder.
 app.get('/uploads/decor/:file', (req, res, next) => {
@@ -451,6 +486,22 @@ app.get('/uploads/decor/:file', (req, res, next) => {
 app.get('/api/ping', (req, res) => {
   res.json({ ok: true, timestamp: Date.now() });
 });
+
+app.get('/api/obs/reconnect-script', (req, res) => {
+  res.attachment('EldenEffect-OBS-Reconnect.lua').type('text/plain').send(OBS_RECONNECT_SCRIPT);
+});
+
+function announceObsReady(port) {
+  const localData = process.env.LOCALAPPDATA;
+  if (process.platform !== 'win32' || !localData || !port) return;
+  try {
+    const folder = path.join(localData, 'EldenEffect', 'obs');
+    fs.mkdirSync(folder, { recursive: true });
+    writeLocalJson(path.join(folder, 'ready-' + port + '.json'), { instanceId: randomUUID() });
+  } catch (error) {
+    console.warn('Không báo được trạng thái Studio cho OBS:', error.message);
+  }
+}
 
 app.post('/api/desktop-shortcuts', (req, res) => {
   const host = req.get('host') || '';
@@ -877,16 +928,17 @@ function parseGiftPayload(data) {
   );
   if (!diamondCount || isNaN(diamondCount) || diamondCount <= 0) diamondCount = 1;
 
-  // 6. Số lượng quà (repeatCount)
+  const isComboGift = giftDetails.combo === true ||
+    Number(data.giftType ?? data.gift_type ?? giftDetails.giftType ?? giftDetails.gift_type) === 1;
+  const isComboFinished = !isComboGift || Number(data.repeatEnd ?? data.repeat_end ?? giftDetails.repeatEnd ?? giftDetails.repeat_end) === 1;
+
+  // Group counters describe a streak and can be cumulative for a single gift event.
   let repeatCount = Number(
-    data.repeatCount || 
-    giftDetails.repeatCount || 
-    giftDetails.repeat_count || 
-    data.groupCount || 
-    data.comboCount || 
-    1
+    data.repeatCount ?? data.repeat_count ?? giftDetails.repeatCount ?? giftDetails.repeat_count ??
+    (isComboGift ? (data.comboCount ?? data.combo_count ?? data.groupCount ?? data.group_count ?? 1) : 1)
   );
-  if (!repeatCount || isNaN(repeatCount) || repeatCount <= 0) repeatCount = 1;
+  repeatCount = Math.trunc(repeatCount);
+  if (!Number.isSafeInteger(repeatCount) || repeatCount < 1) repeatCount = 1;
 
   // 7. Icon món quà (Ảnh CDN WebP)
   let iconUrl = data.iconUrl || 
@@ -903,10 +955,6 @@ function parseGiftPayload(data) {
     if (found && found.iconUrl) iconUrl = found.iconUrl;
   }
 
-  // 8. Combo
-  const isComboGift = Boolean(giftDetails.combo || Number(giftDetails.giftType ?? giftDetails.gift_type) === 1 || Number(data.giftType) === 1);
-  const isComboFinished = !isComboGift || Number(data.repeatEnd ?? data.repeat_end ?? giftDetails.repeat_end) === 1;
-
   return {
     _isParsed: true,
     sender,
@@ -921,8 +969,8 @@ function parseGiftPayload(data) {
     iconUrl,
     isComboGift,
     isComboFinished,
-    comboGroup: String(data.groupId || data.group_id || '').replace(/^0$/, ''),
-    messageId: String(data.common?.msgId || data.msgId || '')
+    comboGroup: String(data.groupId || data.group_id || giftDetails.groupId || giftDetails.group_id || '').replace(/^0$/, ''),
+    messageId: String(data.common?.msgId || data.common?.msg_id || data.msgId || data.msg_id || '').replace(/^0$/, '')
   };
 }
 
@@ -971,21 +1019,32 @@ function sendGiftToJar(parsed, count, runAction = true, autoShakeCoins) {
 }
 
 const liveJarCombos = new Map();
+const liveGiftMessages = new Map();
 
-function handleLiveGift(data) {
+function handleLiveGift(data, roomId = '') {
   const parsed = parseGiftPayload(data);
   if (!parsed) return;
+  const now = Date.now();
+  for (const [key, time] of liveGiftMessages) {
+    if (now - time < 120_000) break;
+    liveGiftMessages.delete(key);
+  }
+  if (parsed.messageId) {
+    const key = JSON.stringify([roomId, parsed.messageId,
+      parsed.isComboGift ? parsed.repeatCount : 0, parsed.isComboFinished]);
+    if (liveGiftMessages.has(key)) return;
+    liveGiftMessages.set(key, now);
+  }
   if (!parsed.isComboGift) {
     handleGift(parsed);
     return;
   }
 
-  const now = Date.now();
   for (const [key, item] of liveJarCombos) {
     if (now - item.updatedAt < 120_000) break;
     liveJarCombos.delete(key);
   }
-  const key = JSON.stringify([parsed.sender, parsed.giftId || parsed.giftName, parsed.comboGroup || '']);
+  const key = JSON.stringify([roomId, parsed.sender, parsed.giftId || parsed.giftName, parsed.comboGroup || '']);
   let previous = liveJarCombos.get(key);
   if (!parsed.comboGroup && previous?.finished &&
       (!parsed.isComboFinished || (previous.messageId !== parsed.messageId && now - previous.updatedAt > 1000))) {
@@ -1659,7 +1718,7 @@ async function performConnectTikTok(cleanUser, options = {}) {
   // Bắt sự kiện Quà tặng từ TikTok Live thật
   conn.on('gift', data => {
     try {
-      handleLiveGift(data);
+      handleLiveGift(data, String(data.roomId || data.room_id || conn.roomId || cleanUser));
     } catch (err) {
       console.error('Lỗi xử lý sự kiện quà tặng:', err);
     }
@@ -2155,7 +2214,7 @@ app.get('/api/jar/decor-list', (req, res) => {
 // --- API QUẢN LÝ THƯ VIỆN MẪU HŨ (JAR TEMPLATES) ---
 // 1. Lấy danh sách mẫu hũ đã lưu
 app.get('/api/jar/templates', (req, res) => {
-  const templates = loadJarTemplates().map(template => ({
+  const templates = [CHRISTMAS_TREE_TEMPLATE, ...loadJarTemplates()].map(template => ({
     ...template,
     isActive: template.imageUrl === jarConfig.customJarImage && getJarTemplateFront(template) === (jarConfig.frontOverlayImage || '')
   }));
@@ -2168,14 +2227,16 @@ function getJarTemplateFront(template) {
 
 function jarConfigForTemplate(template) {
   const design = template.stateData?.design;
+  const tree = design?.style === 'christmas_tree';
   const fields = ['hitbox', 'hideDefaultJarOnCustom', 'shimmerRimEffect', 'shimmerRimSpeed', 'shimmerSparkles', 'clipGiftsToJar', 'glassRealism', 'stickers', 'decorImage', 'decorText'];
+  if (tree) fields.push('jarPosX', 'jarPosY', 'jarScale');
   const settings = design && typeof design === 'object'
     ? Object.fromEntries(fields.filter(field => Object.hasOwn(design, field)).map(field => [field, design[field]]))
     : {};
   return {
-    ...jarConfig, style: 'custom_image', customJarImage: template.imageUrl, frontOverlayImage: getJarTemplateFront(template),
+    ...jarConfig, style: tree ? 'christmas_tree' : 'custom_image', customJarImage: template.imageUrl, frontOverlayImage: getJarTemplateFront(template),
     jarAspect: template.aspect || 'vertical', jarPadding: template.padding || { top: 0, bottom: 0, left: 0, right: 0 },
-    hideDefaultJarOnCustom: true, ...settings
+    hideDefaultJarOnCustom: true, clipGiftsToJar: false, ...settings
   };
 }
 
@@ -2293,8 +2354,7 @@ app.delete('/api/jar/template/:id', (req, res) => {
 // 4. Kích hoạt mẫu hũ lên OBS
 app.post('/api/jar/apply-template/:id', (req, res) => {
   const { id } = req.params;
-  const tmpls = loadJarTemplates();
-  const target = tmpls.find(t => t.id === id);
+  const target = id === CHRISTMAS_TREE_TEMPLATE.id ? CHRISTMAS_TREE_TEMPLATE : loadJarTemplates().find(t => t.id === id);
   if (!target) {
     return res.status(404).json({ success: false, error: 'Không tìm thấy mẫu hũ' });
   }
@@ -2537,6 +2597,7 @@ httpServer.on('error', (err) => {
 
 // Khởi chạy server
 httpServer.listen(PORT, () => {
+  announceObsReady(httpServer.address()?.port);
   console.log(`====================================================`);
   console.log(`🚀 LiveEffect Studio Server running on: http://localhost:${PORT}`);
   console.log(`👉 Trang Quản Trị (Admin Dashboard): http://localhost:${PORT}/admin.html`);

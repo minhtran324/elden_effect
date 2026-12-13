@@ -343,6 +343,14 @@
     .studio-aspects { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
     .studio-aspects button { flex: 1; justify-content: center; white-space: nowrap; min-height: 38px; }
     canvas#stageCanvas { touch-action: none; }
+    canvas#stageCanvas.is-fitting-hitbox { cursor: crosshair; }
+    canvas#stageCanvas:focus-visible { outline: 2px solid #a1ebd7; outline-offset: 3px; }
+    .hitbox-options { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .hitbox-options summary { cursor: pointer; font-size: .82rem; font-weight: 700; padding-block: 4px; }
+    .hitbox-options[open] summary { margin-bottom: 12px; }
+    .hitbox-fit-status { min-height: 2lh; }
+    .hitbox-gift-display { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .82rem; cursor: pointer; }
+    .floating-toolbar.hitbox-stage-prompt { display: none; }
     .floating-toolbar { width: max-content; max-width: calc(100% - 20px); border-radius: 12px; flex-wrap: wrap; justify-content: center; gap: 6px; }
     .floating-toolbar .btn { min-height: 32px; }
     button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #a1ebd7; outline-offset: 3px; }
@@ -355,6 +363,10 @@
       .canvas-stage { grid-row: 1; min-height: 425px; padding-bottom: 70px; }
       .sidebar { border-right: 0; border-top: 1px solid var(--border); }
       .floating-toolbar { bottom: 9px; padding: 6px; }
+      .is-fitting-hitbox .stage-tools { display: none; }
+      .is-fitting-hitbox .hitbox-stage-prompt { display: flex; flex-wrap: nowrap; gap: 8px; padding: 8px; }
+      .hitbox-stage-prompt span { min-height: 3lh; align-content: center; font-size: .8rem; line-height: 1.4; }
+      .hitbox-stage-prompt .btn { flex: none; }
       header .brand { flex-wrap: wrap; }
     }
   </style>
@@ -376,7 +388,8 @@
     </nav>
     <div class="studio-header-actions">
       <button class="btn btn-sm" type="button" id="btnToggleShimmerHeader" onclick="toggleShimmerPreview()">Ánh viền</button>
-      <button class="btn btn-sm" type="button" onclick="dropSimulatedGift()">Thả thử quà</button>
+      <button class="btn btn-sm" id="studioTestGift" type="button" onclick="dropSimulatedGift()">Thả thử quà</button>
+      <button class="btn btn-sm" type="button" onclick="clearSimulatedGifts()">Dọn quà thử</button>
       <button class="btn studio-primary btn-sm" type="button" onclick="quickApplyToObs()">Áp dụng lên OBS</button>
     </div>
   </header>
@@ -419,6 +432,7 @@
                  <div id="studioJarAspect" class="studio-muted"></div>
               </div>
             </div>
+            <p class="editor-tip" id="studioTreeGiftHelp" hidden>Quà treo trên cành, lớn dần trong 30 giây rồi tự rơi.</p>
 
             <div class="jar-design-tools">
               <label for="studioKeepHitbox">
@@ -467,7 +481,7 @@
             </div>
           </div>
 
-          <div class="panel-box">
+          <div class="panel-box" id="studioJarReferencePanel">
             <h2 class="panel-box-title">Thiết kế ảnh hũ với ChatGPT</h2>
             <p class="editor-tip">Gửi cả hai ảnh tham chiếu và hướng dẫn cho AI để tạo cặp PNG dùng cùng một hitbox.</p>
             <div class="studio-panel-actions jar-reference-actions">
@@ -489,125 +503,123 @@
 
         <!-- TAB 2: CĂN CHỈNH KHUNG LÒNG HŨ (HITBOX TUNER) -->
         <div id="paneHitbox" style="display: none;">
-          <div class="panel-box" style="border-color: rgba(245, 158, 11, 0.5); background: linear-gradient(180deg, #131d33, #0b1120);">
-            <div class="panel-box-title" style="color: #fbbf24;">
+          <div class="panel-box">
+            <div class="panel-box-title">
               <span>Khung lòng hũ</span>
-              <button class="btn btn-sm" id="btnToggleHitboxStudio" onclick="toggleHitboxWireframe()" style="background: rgba(6, 182, 212, 0.2); border-color: #06b6d4; color: #38bdf8; font-size: 0.72rem; padding: 3px 8px;">
-                👁️ Khung Dây: BẬT
-              </button>
+              <button class="btn btn-sm" type="button" id="btnToggleHitboxStudio" aria-pressed="false" onclick="toggleHitboxWireframe()">Hiện khung</button>
             </div>
-            <div style="font-size: 0.72rem; color: #94a3b8; margin-bottom: 12px; line-height: 1.45;">
-              Bật khung dây và thả thử quà để kiểm tra hình dáng, miệng và đáy hũ.
+            <div class="studio-panel-actions">
+              <button type="button" class="btn studio-primary btn-sm" id="startHitboxFit" onclick="startStudioHitboxFit()">Căn nhanh 5 điểm</button>
+              <button type="button" class="btn btn-sm" id="cancelHitboxFit" onclick="cancelStudioHitboxFit()" hidden>Hủy căn</button>
             </div>
+            <p class="editor-tip hitbox-fit-status" id="hitboxFitStatus" role="status">Chọn hai mép miệng, hai thành và đáy trên ảnh hũ.</p>
+            <p class="editor-tip" id="hitboxFitKeys" hidden>Dùng phím mũi tên để di chuyển, Enter để chọn và Esc để hủy.</p>
+            <label class="hitbox-gift-display">
+              <input type="checkbox" id="chkStudioClipGifts" checked onchange="toggleStudioClipGifts(!this.checked)" aria-describedby="hitboxGiftHelp">
+              Hiện nguyên hình quà
+            </label>
+            <p class="editor-tip" id="hitboxGiftHelp">Khung vẫn giữ quà trong hũ. Viền kính phía trước che quà khi quà đi qua miệng.</p>
 
-            <!-- CHỌN MẪU KHUNG CÓ SẴN (SHAPE PRESETS) -->
-            <div style="margin-bottom: 14px;">
-              <span class="form-label">Chọn dáng hũ nhanh (Presets):</span>
-              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px;">
-                <button type="button" class="btn btn-sm active" id="studioPresetSphere" onclick="setStudioHitboxShapePreset('sphere')" style="justify-content: center; flex-direction: column; padding: 8px 4px; gap: 3px;">
-                  <span style="font-size: 1.1rem;">🔮</span>
-                  <span style="font-size: 0.68rem; font-weight: 800;">Bể Cầu Tròn</span>
-                </button>
-                <button type="button" class="btn btn-sm" id="studioPresetBottle" onclick="setStudioHitboxShapePreset('bottle')" style="justify-content: center; flex-direction: column; padding: 8px 4px; gap: 3px;">
-                  <span style="font-size: 1.1rem;">🏺</span>
-                  <span style="font-size: 0.68rem; font-weight: 800;">Hũ Cổ Lọ</span>
-                </button>
-                <button type="button" class="btn btn-sm" id="studioPresetCylinder" onclick="setStudioHitboxShapePreset('cylinder')" style="justify-content: center; flex-direction: column; padding: 8px 4px; gap: 3px;">
-                  <span style="font-size: 1.1rem;">🥛</span>
-                  <span style="font-size: 0.68rem; font-weight: 800;">Hũ Trụ Đứng</span>
-                </button>
+            <details class="hitbox-options" id="studioHitboxDetails" ontoggle="redraw()">
+              <summary>Chỉnh chi tiết</summary>
+              <p class="editor-tip">Kéo các chấm trên khung để sửa từng đoạn hoặc chọn dáng hũ có sẵn.</p>
+              <!-- CHỌN MẪU KHUNG CÓ SẴN (SHAPE PRESETS) -->
+              <div style="margin-bottom: 14px;">
+                <span class="form-label">Chọn dáng hũ nhanh (Presets):</span>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px;">
+                  <button type="button" class="btn btn-sm active" id="studioPresetSphere" onclick="setStudioHitboxShapePreset('sphere')" style="justify-content: center; flex-direction: column; padding: 8px 4px; gap: 3px;">
+                    <span style="font-size: 1.1rem;">🔮</span>
+                    <span style="font-size: 0.68rem; font-weight: 800;">Bể Cầu Tròn</span>
+                  </button>
+                  <button type="button" class="btn btn-sm" id="studioPresetBottle" onclick="setStudioHitboxShapePreset('bottle')" style="justify-content: center; flex-direction: column; padding: 8px 4px; gap: 3px;">
+                    <span style="font-size: 1.1rem;">🏺</span>
+                    <span style="font-size: 0.68rem; font-weight: 800;">Hũ Cổ Lọ</span>
+                  </button>
+                  <button type="button" class="btn btn-sm" id="studioPresetCylinder" onclick="setStudioHitboxShapePreset('cylinder')" style="justify-content: center; flex-direction: column; padding: 8px 4px; gap: 3px;">
+                    <span style="font-size: 1.1rem;">🥛</span>
+                    <span style="font-size: 0.68rem; font-weight: 800;">Hũ Trụ Đứng</span>
+                  </button>
+                </div>
+                <button type="button" class="btn btn-sm" onclick="resetStudioHitboxPoints()" style="margin-top: 8px;">Đặt lại các chấm</button>
               </div>
-            </div>
 
-            <!-- TÙY CHỌN HIỆU ỨNG 3D & KHÓA LÒNG KÍNH -->
-            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; background: #090f1d; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
-              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.76rem; font-weight: 700; color: #10b981; cursor: pointer;">
-                <input type="checkbox" id="chkStudioClipGifts" checked onchange="toggleStudioClipGifts(this.checked)" style="width: 16px; height: 16px; accent-color: #10b981;">
-                🛡️ Khóa quà trong lòng kính (Clip Gifts)
-              </label>
-              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.76rem; font-weight: 700; color: #38bdf8; cursor: pointer;">
-                <input type="checkbox" id="chkStudioGlassRealism" checked onchange="toggleStudioGlassRealism(this.checked)" style="width: 16px; height: 16px; accent-color: #38bdf8;">
-                ✨ Ánh bóng & Khúc xạ kính 3D (Glass Realism)
-              </label>
-            </div>
-
-            <!-- CÁC THANH TRƯỢT CĂN CHỈNH CHI TIẾT -->
-            <div style="display: flex; flex-direction: column; gap: 11px;">
-              <div>
-                <label class="form-label">
-                  <span>Bán kính ngang (Radius X):</span>
-                  <b id="lblStudioHitboxRx" style="color: #fbbf24;">31.5%</b>
+              <!-- TÙY CHỌN HIỆU ỨNG 3D & KHÓA LÒNG KÍNH -->
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; background: #090f1d; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.76rem; font-weight: 700; color: #38bdf8; cursor: pointer;">
+                  <input type="checkbox" id="chkStudioGlassRealism" checked onchange="toggleStudioGlassRealism(this.checked)" style="width: 16px; height: 16px; accent-color: #38bdf8;">
+                  ✨ Ánh bóng & Khúc xạ kính 3D (Glass Realism)
                 </label>
-                <input type="range" id="studioHitboxRxSlider" min="0.15" max="0.48" step="0.005" value="0.315" oninput="updateStudioHitboxSlider('radiusX', parseFloat(this.value))">
               </div>
 
-              <div>
-                <label class="form-label">
-                  <span>Bán kính dọc / Đáy hũ (Radius Y):</span>
-                  <b id="lblStudioHitboxRy" style="color: #fbbf24;">24.0%</b>
-                </label>
-                <input type="range" id="studioHitboxRySlider" min="0.15" max="0.45" step="0.005" value="0.24" oninput="updateStudioHitboxSlider('radiusY', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <label class="form-label">
-                  <span>Vị trí tâm lòng hũ (Center Y):</span>
-                  <b id="lblStudioHitboxCy" style="color: #fbbf24;">58.0%</b>
-                </label>
-                <input type="range" id="studioHitboxCySlider" min="0.35" max="0.75" step="0.01" value="0.58" oninput="updateStudioHitboxSlider('centerY', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <label class="form-label">
-                  <span>Độ cao miệng đón quà (Mouth Y):</span>
-                  <b id="lblStudioHitboxMouthY" style="color: #fbbf24;">12.0%</b>
-                </label>
-                <input type="range" id="studioHitboxMouthYSlider" min="0.05" max="0.35" step="0.01" value="0.12" oninput="updateStudioHitboxSlider('mouthY', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <label class="form-label">
-                  <span>Độ rộng miệng/cổ (Neck Width):</span>
-                  <b id="lblStudioHitboxNeckW" style="color: #fbbf24;">38.0%</b>
-                </label>
-                <input type="range" id="studioHitboxNeckWSlider" min="0.15" max="0.70" step="0.01" value="0.38" oninput="updateStudioHitboxSlider('neckWidth', parseFloat(this.value))">
-              </div>
-
-              <div>
-                <label class="form-label">
-                  <span>Chiều cao cổ lọ (Neck Height):</span>
-                  <b id="lblStudioHitboxNeckH" style="color: #fbbf24;">20.0%</b>
-                </label>
-                <input type="range" id="studioHitboxNeckHSlider" min="0.05" max="0.40" step="0.01" value="0.20" oninput="updateStudioHitboxSlider('neckHeight', parseFloat(this.value))">
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <!-- CÁC THANH TRƯỢT CĂN CHỈNH CHI TIẾT -->
+              <div style="display: flex; flex-direction: column; gap: 11px;">
                 <div>
                   <label class="form-label">
-                    <span>Dịch ngang:</span>
-                    <b id="lblStudioHitboxOffsetX" style="color: #fbbf24;">0px</b>
+                    <span>Bán kính ngang (Radius X):</span>
+                    <b id="lblStudioHitboxRx" style="color: #fbbf24;">31.5%</b>
                   </label>
-                  <input type="range" id="studioHitboxOffsetXSlider" min="-80" max="80" step="1" value="0" oninput="updateStudioHitboxSlider('offsetX', parseInt(this.value))">
+                  <input type="range" id="studioHitboxRxSlider" min="0.04" max="0.50" step="0.005" value="0.315" oninput="updateStudioHitboxSlider('radiusX', parseFloat(this.value))">
                 </div>
+
                 <div>
                   <label class="form-label">
-                    <span>Dịch dọc:</span>
-                    <b id="lblStudioHitboxOffsetY" style="color: #fbbf24;">0px</b>
+                    <span>Bán kính dọc / Đáy hũ (Radius Y):</span>
+                    <b id="lblStudioHitboxRy" style="color: #fbbf24;">24.0%</b>
                   </label>
-                  <input type="range" id="studioHitboxOffsetYSlider" min="-80" max="80" step="1" value="0" oninput="updateStudioHitboxSlider('offsetY', parseInt(this.value))">
+                  <input type="range" id="studioHitboxRySlider" min="0.02" max="0.50" step="0.005" value="0.24" oninput="updateStudioHitboxSlider('radiusY', parseFloat(this.value))">
+                </div>
+
+                <div>
+                  <label class="form-label">
+                    <span>Vị trí tâm lòng hũ (Center Y):</span>
+                    <b id="lblStudioHitboxCy" style="color: #fbbf24;">58.0%</b>
+                  </label>
+                  <input type="range" id="studioHitboxCySlider" min="0.05" max="0.95" step="0.005" value="0.58" oninput="updateStudioHitboxSlider('centerY', parseFloat(this.value))">
+                </div>
+
+                <div>
+                  <label class="form-label">
+                    <span>Độ cao miệng đón quà (Mouth Y):</span>
+                    <b id="lblStudioHitboxMouthY" style="color: #fbbf24;">12.0%</b>
+                  </label>
+                  <input type="range" id="studioHitboxMouthYSlider" min="0" max="0.85" step="0.005" value="0.12" oninput="updateStudioHitboxSlider('mouthY', parseFloat(this.value))">
+                </div>
+
+                <div>
+                  <label class="form-label">
+                    <span>Độ rộng miệng/cổ (Neck Width):</span>
+                    <b id="lblStudioHitboxNeckW" style="color: #fbbf24;">38.0%</b>
+                  </label>
+                  <input type="range" id="studioHitboxNeckWSlider" min="0.04" max="0.95" step="0.005" value="0.38" oninput="updateStudioHitboxSlider('neckWidth', parseFloat(this.value))">
+                </div>
+
+                <div>
+                  <label class="form-label">
+                    <span>Chiều cao cổ lọ (Neck Height):</span>
+                    <b id="lblStudioHitboxNeckH" style="color: #fbbf24;">20.0%</b>
+                  </label>
+                  <input type="range" id="studioHitboxNeckHSlider" min="0" max="0.40" step="0.005" value="0.20" oninput="updateStudioHitboxSlider('neckHeight', parseFloat(this.value))">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <div>
+                    <label class="form-label">
+                      <span>Dịch ngang:</span>
+                      <b id="lblStudioHitboxOffsetX" style="color: #fbbf24;">0px</b>
+                    </label>
+                    <input type="range" id="studioHitboxOffsetXSlider" min="-80" max="80" step="1" value="0" oninput="updateStudioHitboxSlider('offsetX', parseInt(this.value))">
+                  </div>
+                  <div>
+                    <label class="form-label">
+                      <span>Dịch dọc:</span>
+                      <b id="lblStudioHitboxOffsetY" style="color: #fbbf24;">0px</b>
+                    </label>
+                    <input type="range" id="studioHitboxOffsetYSlider" min="-80" max="80" step="1" value="0" oninput="updateStudioHitboxSlider('offsetY', parseInt(this.value))">
+                  </div>
                 </div>
               </div>
-            </div>
+            </details>
 
-            <!-- THỬ NGHIỆM THẢ QUÀ -->
-            <div style="display: flex; gap: 8px; margin-top: 14px;">
-              <button type="button" class="btn btn-pink btn-sm" style="flex: 1; justify-content: center; font-weight: 800;" onclick="dropSimulatedGift()">
-                🎁 Thả Thử Quà
-              </button>
-              <button type="button" class="btn btn-sm" style="flex: 1; justify-content: center;" onclick="clearSimulatedGifts()">
-                🧹 Dọn Sạch Quà
-              </button>
-            </div>
           </div>
         </div>
 
@@ -809,11 +821,11 @@
     <!-- CANVAS STAGE (RIGHT) -->
     <div class="canvas-stage bg-checker" id="stageArea">
       <div class="canvas-wrapper" id="canvasWrapper">
-        <canvas id="stageCanvas"></canvas>
+        <canvas id="stageCanvas" tabindex="0" aria-label="Bản xem trước hũ" aria-describedby="hitboxFitStatus"></canvas>
       </div>
 
       <!-- FLOATING CANVAS CONTROLS -->
-      <div class="floating-toolbar">
+      <div class="floating-toolbar stage-tools">
         <button class="btn btn-sm" id="btnToggleHitboxCanvas" onclick="toggleHitboxWireframe()" title="Bật/Tắt khung dây lòng hũ trực quan">
           Khung lòng hũ
         </button>
@@ -828,6 +840,10 @@
         <span id="lblZoomLevel" style="font-size: 0.76rem; font-weight: 700; color: #38bdf8;">100%</span>
         <button class="btn btn-sm" onclick="adjustZoom(0.1)" title="Phóng to">+</button>
 
+      </div>
+      <div class="floating-toolbar hitbox-stage-prompt" id="hitboxStagePrompt" hidden>
+        <span id="hitboxStageStatus" aria-hidden="true"></span>
+        <button type="button" class="btn btn-sm" onclick="cancelStudioHitboxFit()">Hủy căn</button>
       </div>
     </div>
 
@@ -876,6 +892,7 @@
 
   <script src="/vendor/matter.min.js"></script>
   <script src="/jar-geometry.js"></script>
+  <script src="/builtin/jar/tree-gifts.js"></script>
   <script src="/jar-studio-templates.js"></script>
   <script defer src="/jar-studio-chroma.js"></script>
   <script>
@@ -901,6 +918,7 @@
       frontOverlayImg: null,
       frontOverlayUrl: '/builtin/jar/iridescent_fishbowl_front_overlay.png',
       showFrontOverlay: true,
+      tree: false,
       hideDefaultJar: true,
       showShimmer: true,
       showSparkles: true,
@@ -917,7 +935,7 @@
       showHitbox: false,
       debugHitbox: false,
       glassRealism: true,
-      clipGifts: true,
+      clipGifts: false,
       jarPosX: 50,
       jarPosY: 78,
       jarScale: 1.0,
@@ -934,14 +952,25 @@
       }
     };
 
-    const previewEngine = Matter.Engine.create({ enableSleeping: true, positionIterations: 8 });
+    const previewEngine = Matter.Engine.create({ positionIterations: 8 });
+    const studioReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let previewWalls = [];
     let simulatedGifts = [];
+    let hitboxDrag;
+    let hitboxFit;
+    const hitboxFitSteps = [
+      'Chọn mép trong bên trái của miệng.',
+      'Chọn mép trong bên phải của miệng.',
+      'Chọn thành phải ở chỗ lòng hũ rộng nhất.',
+      'Chọn điểm thấp nhất bên trong đáy.',
+      'Chọn thành trái ở chỗ lòng hũ rộng nhất.'
+    ];
     let lastStudioFrame = performance.now();
     let studioPhysicsTime = 0;
 
     // Kích thước bản xem trước
     function calculateCanvasDimensions(before = getStudioJarGeometry()) {
+      cancelStudioHitboxFit();
       if (state.aspect === 'horizontal') {
         state.baseW = 560;
         state.baseH = 420;
@@ -972,7 +1001,7 @@
     function applyZoom() {
       const wrapper = document.getElementById('canvasWrapper');
       const stage = document.getElementById('stageArea');
-      const toolbarHeight = stage.querySelector('.floating-toolbar').offsetHeight;
+      const toolbarHeight = Math.max(stage.querySelector('.stage-tools').offsetHeight, document.getElementById('hitboxStagePrompt').offsetHeight);
       const fit = Math.min(1, (stage.clientWidth - 20) / canvas.width, (stage.clientHeight - toolbarHeight - 30) / canvas.height);
       wrapper.style.transform = 'scale(' + Math.max(0.05, fit * state.zoom) + ')';
       document.getElementById('lblZoomLevel').textContent = `${Math.round(state.zoom * 100)}%`;
@@ -1063,78 +1092,76 @@
       };
     }
 
-    function drawStudioHitboxWireframe(ctx, geom, points) {
+    function drawStudioHitboxWireframe(ctx, points) {
       if (!state.showHitbox || !points || points.length < 3) return;
 
-      const hitboxCfg = state.hitbox || {};
-      const rx = geom.w * (hitboxCfg.radiusX !== undefined ? hitboxCfg.radiusX : 0.315);
-      const ry = geom.h * (hitboxCfg.radiusY !== undefined ? hitboxCfg.radiusY : 0.24);
-      const cavityCy = geom.imgY + geom.h * (hitboxCfg.centerY !== undefined ? hitboxCfg.centerY : 0.58) + (hitboxCfg.offsetY || 0);
-      const cavityCx = geom.cx + (hitboxCfg.offsetX || 0);
-
       ctx.save();
-
-      // a. Vùng lòng kính phát sáng nhẹ (Cyan Translucent Fill)
+      const detailed = document.getElementById('studioHitboxDetails').open;
+      const right = points[0];
+      const left = points.at(-1);
       ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
+      ctx.moveTo(right.x, right.y);
       for (let i = 1; i < points.length; i++) {
         ctx.lineTo(points[i].x, points[i].y);
       }
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(6, 182, 212, 0.09)';
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.07)';
       ctx.fill();
-
-      // b. Đường viền neon đứt nét (Cyan Neon Dash)
-      ctx.strokeStyle = '#06b6d4';
-      ctx.lineWidth = 2.8;
-      ctx.setLineDash([7, 4]);
-      ctx.shadowColor = '#06b6d4';
-      ctx.shadowBlur = 10;
+      ctx.strokeStyle = '#7ddaf4';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // c. Các chốt đỉnh (Amber Vertex Dots)
+      ctx.beginPath();
+      ctx.moveTo(left.x, left.y);
+      ctx.lineTo(right.x, right.y);
+      ctx.strokeStyle = '#ffda80';
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
       ctx.setLineDash([]);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#f59e0b';
-      for (let i = 0; i < points.length; i++) {
+
+      if (detailed) points.forEach((point, i) => {
+        const active = hitboxDrag?.index === i;
+        ctx.fillStyle = active ? '#fff3ba' : '#ffda80';
         ctx.beginPath();
-        ctx.arc(points[i].x, points[i].y, 3.2, 0, Math.PI * 2);
+        ctx.arc(point.x, point.y, active ? 5 : 2.8, 0, Math.PI * 2);
         ctx.fill();
-      }
+      });
+      ctx.restore();
+    }
 
-      // d. Tâm lòng hũ (Center Crosshair)
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cavityCx - 14, cavityCy);
-      ctx.lineTo(cavityCx + 14, cavityCy);
-      ctx.moveTo(cavityCx, cavityCy - 14);
-      ctx.lineTo(cavityCx, cavityCy + 14);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cavityCx, cavityCy, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fill();
-
-      // e. Nhãn kích thước trực quan
-      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillStyle = '#38bdf8';
+    function drawStudioHitboxFit() {
+      if (!hitboxFit) return;
+      ctx.save();
+      ctx.fillStyle = '#162438';
+      ctx.strokeStyle = '#ffda80';
+      ctx.lineWidth = 2;
+      ctx.font = 'bold 11px system-ui';
       ctx.textAlign = 'center';
-      const shapeName = hitboxCfg.shape === 'sphere' ? 'Bể Cầu' : (hitboxCfg.shape === 'bottle' ? 'Cổ Lọ' : 'Hũ Trụ');
-      ctx.fillText(`🎯 ${shapeName} | RX: ${(rx / geom.w * 100).toFixed(1)}% | RY: ${(ry / geom.h * 100).toFixed(1)}%`, cavityCx, cavityCy - 10);
-
+      ctx.textBaseline = 'middle';
+      hitboxFit.points.forEach((point, i) => {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#162438';
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffda80';
+        ctx.fillText(String(i + 1), point.x, point.y + .5);
+      });
+      if (hitboxFit.cursor) {
+        const { x, y } = hitboxFit.cursor;
+        ctx.beginPath();
+        ctx.moveTo(x - 9, y);
+        ctx.lineTo(x + 9, y);
+        ctx.moveTo(x, y - 9);
+        ctx.lineTo(x, y + 9);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     // Vẽ phản xạ ánh sáng thủy tinh 3D mặt trước (Specular Highlight)
     function drawStudioGlassReflection(ctx, geom) {
       if (!state.glassRealism) return;
-      const hitboxCfg = state.hitbox || {};
-      const rx = geom.w * (hitboxCfg.radiusX !== undefined ? hitboxCfg.radiusX : 0.315);
-      const ry = geom.h * (hitboxCfg.radiusY !== undefined ? hitboxCfg.radiusY : 0.24);
-      const cavityCy = geom.imgY + geom.h * (hitboxCfg.centerY !== undefined ? hitboxCfg.centerY : 0.58) + (hitboxCfg.offsetY || 0);
-      const cavityCx = geom.cx + (hitboxCfg.offsetX || 0);
+      const { rx, ry, cavityCx, cavityCy } = getJarHitboxMetrics(geom, state.hitbox);
 
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -1180,7 +1207,7 @@
       const jarW = geom.w;
       const jarH = geom.h;
 
-      if (!state.baseImg || state.hideDefaultJar === false) {
+      if (!state.tree && (!state.baseImg || state.hideDefaultJar === false)) {
         ctx.save();
         drawJarSilhouette(ctx, { ...geom, neckW: points[0].x - points.at(-1).x, neckH: geom.h * 0.14, aspect: state.aspect }, 'mason', 1);
         ctx.restore();
@@ -1193,10 +1220,13 @@
       // 2. LAYER 2: STICKERS DƯỚI KÍNH (BEHIND_GLASS)
       drawStickersByLayer('behind_glass');
 
-      // 3. LAYER 3: QUÀ MÔ PHỎNG RƠI BÊN TRONG (TEST GIFTS CÓ KHÓA LÒNG KÍNH)
-      drawSimulatedGifts(points);
+      // 3. LAYER 3: QUÀ MÔ PHỎNG RƠI BÊN TRONG
+      if (state.tree) {
+        drawSimulatedGifts(points, simulatedGifts.filter(body => !body.treeHang));
+        drawSimulatedGifts(points, simulatedGifts.filter(body => body.treeHang));
+      } else drawSimulatedGifts(points);
 
-      if (state.glassRealism) {
+      if (!state.tree && state.glassRealism) {
         drawStudioGlassReflection(ctx, geom);
       }
 
@@ -1208,14 +1238,13 @@
       drawStickersByLayer('front');
 
       // 6. LAYER 6: VỆT SÁNG & SAO LẤP LÁNH VIỀN HŨ
-      if (state.showShimmer) {
+      if (!state.tree && state.showShimmer) {
         drawStudioShimmer(jarX, jarY, jarW, jarH, studioAnimTime);
       }
 
       // 7. LAYER 7: KHUNG DÂY VẬT LÝ CĂN CHỈNH (HITBOX WIREFRAME)
-      if (state.showHitbox) {
-        drawStudioHitboxWireframe(ctx, geom, points);
-      }
+      if (hitboxFit) drawStudioHitboxFit();
+      else if (state.showHitbox) drawStudioHitboxWireframe(ctx, points);
 
       // 8. KHUNG HƯỚNG DẪN ĐỊNH VỊ (GUIDE)
       if (state.showGuide) {
@@ -1388,28 +1417,54 @@
     function rebuildPreviewWalls() {
       Matter.World.remove(previewEngine.world, previewWalls);
       const geom = getStudioJarGeometry();
-      previewWalls = makeCavityWalls(getCavityPoints(geom, state.hitbox), Math.max(10, geom.w * 0.044), state.bounciness);
+      previewWalls = state.tree ? [
+        Matter.Bodies.rectangle(canvas.width / 2, canvas.height + 10, canvas.width * 2, 20, { isStatic: true, friction: .65 })
+      ] : makeCavityWalls(getCavityPoints(geom, state.hitbox), Math.max(4, geom.w * 0.044), state.bounciness, state.hitbox.insideEdge === true);
       Matter.World.add(previewEngine.world, previewWalls);
     }
 
     function dropSimulatedGift() {
-      const points = getCavityPoints(getStudioJarGeometry(), state.hitbox);
-      const mouthY = points[0].y;
-      const mouthCenter = (points[0].x + points.at(-1).x) / 2;
-      const glyphs = ['🌹', '🍩', '👑', '💖', '🎁', '💎'];
-      const radius = 12 + Math.random() * 6;
-      const body = Matter.Bodies.circle(mouthCenter + (Math.random() - 0.5) * 24, mouthY - radius - 8, radius, {
-        restitution: state.bounciness, friction: 0.25, frictionAir: 0.012
-      });
-      body.glyph = glyphs[Math.floor(Math.random() * glyphs.length)];
-      Matter.World.add(previewEngine.world, body);
+      const geom = getStudioJarGeometry();
+      const size = 12 + Math.random() * 6;
+      const gifts = ['🌹', '🍩', '👑', '💖', '🎁', '💎'];
+      const body = state.tree ? createPreviewTreeGift(geom, size) : createPreviewJarGift(geom, size);
+      body.glyph = gifts[Math.floor(Math.random() * gifts.length)];
       simulatedGifts.push(body);
       if (simulatedGifts.length > 100) Matter.World.remove(previewEngine.world, simulatedGifts.shift());
     }
 
-    function drawSimulatedGifts(points) {
+    function createPreviewTreeGift(geom, size) {
+      const radius = treeGiftRadius(size, geom);
+      const now = Date.now();
+      const hang = startTreeGiftHang(simulatedGifts, radius, geom, now);
+      const { x, y } = treeGiftFrame(hang, radius, geom, now, false);
+      const body = Matter.Bodies.rectangle(x, y, radius * 2, radius * 2, { restitution: state.bounciness, friction: .25 });
+      body.giftRadius = radius;
+      body.treeHang = hang;
+      return body;
+    }
+
+    function createPreviewJarGift(geom, size) {
+      const points = getCavityPoints(geom, state.hitbox);
+      const right = points[0];
+      const left = points.at(-1);
+      const mouthY = Math.min(right.y, left.y);
+      const mouthCenter = (right.x + left.x) / 2;
+      const mouthWidth = right.x - left.x;
+      const radius = Math.max(3, Math.min(size, mouthWidth / 6));
+      const spread = Math.max(0, Math.min(24, mouthWidth - radius * 2));
+      const body = Matter.Bodies.rectangle(mouthCenter + (Math.random() - 0.5) * spread, mouthY - radius - 8, radius * 2, radius * 2, {
+        restitution: state.bounciness, friction: 0.25, frictionAir: 0.012
+      });
+      body.giftRadius = radius;
+      Matter.World.add(previewEngine.world, body);
+      return body;
+    }
+
+    function drawSimulatedGifts(points, gifts = simulatedGifts) {
+      if (!gifts.length) return;
       let cavity;
-      if (state.clipGifts && points.length > 2 && simulatedGifts.length) {
+      if (!state.tree && state.clipGifts && points.length > 2) {
         cavity = new Path2D();
         points.forEach(({ x, y }, index) => index ? cavity.lineTo(x, y) : cavity.moveTo(x, y));
         cavity.closePath();
@@ -1417,12 +1472,17 @@
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (const body of simulatedGifts) {
+      const now = state.tree ? Date.now() : 0;
+      const geom = state.tree ? getStudioJarGeometry() : null;
+      for (const body of gifts) {
         ctx.save();
-        if (cavity && body.position.y - body.circleRadius > points[0].y && isInsideCavity(body.position, points)) ctx.clip(cavity);
-        ctx.translate(body.position.x, body.position.y);
-        ctx.rotate(body.angle);
-        ctx.font = Math.round(body.circleRadius * 1.65) + 'px sans-serif';
+        const frame = body.treeHang ? treeGiftFrame(body.treeHang, body.giftRadius, geom, now, !studioReducedMotion.matches) : null;
+        if (body.treeHang) drawTreeGiftThread(ctx, frame);
+        else if (cavity && body.position.y - body.giftRadius > points[0].y && isInsideCavity(body.position, points)) ctx.clip(cavity);
+        const { x, y } = frame ?? body.position;
+        ctx.translate(x, y);
+        ctx.rotate(frame?.angle ?? body.angle);
+        ctx.font = Math.round((frame?.radius ?? body.giftRadius) * 1.65) + 'px sans-serif';
         ctx.fillText(body.glyph, 0, 0);
         ctx.restore();
       }
@@ -1435,15 +1495,32 @@
       redraw();
     }
 
+    function setStudioTreeMode(enabled) {
+      const changed = state.tree !== enabled;
+      if (changed) clearSimulatedGifts();
+      state.tree = enabled;
+      document.getElementById('studioTreeGiftHelp').hidden = !enabled;
+      document.getElementById('studioTestGift').textContent = enabled ? 'Treo thử quà' : 'Thả thử quà';
+      for (const id of ['btnToggleHitboxCanvas', 'btnToggleGuide', 'btnToggleShimmerHeader',
+        'studioJarReferencePanel', 'tabBtnHitbox', 'tabBtnShimmer']) {
+        document.getElementById(id).hidden = enabled;
+      }
+      if (enabled) {
+        cancelStudioHitboxFit();
+        state.showHitbox = state.showGuide = false;
+        if (document.getElementById('tabBtnHitbox').classList.contains('active') ||
+            document.getElementById('tabBtnShimmer').classList.contains('active')) switchSidebarTab('jar');
+      }
+      if (changed) rebuildPreviewWalls();
+    }
+
     // ==========================================
     // CÁC HÀM ĐIỀU KHIỂN KHUNG LÒNG HŨ (HITBOX)
     // ==========================================
     function toggleHitboxWireframe() {
+      cancelStudioHitboxFit();
       state.showHitbox = !state.showHitbox;
-      const btnStudio = document.getElementById('btnToggleHitboxStudio');
-      if (btnStudio) btnStudio.textContent = state.showHitbox ? '👁️ Khung Dây: BẬT' : '👁️ Khung Dây: TẮT';
-      const btnCanvas = document.getElementById('btnToggleHitboxCanvas');
-      if (btnCanvas) btnCanvas.classList.toggle('active', state.showHitbox);
+      applyHitboxToStudioUI();
       redraw();
     }
 
@@ -1475,7 +1552,11 @@
     }
 
     function setStudioHitboxShapePreset(shape) {
+      cancelStudioHitboxFit();
       if (!state.hitbox) state.hitbox = {};
+      delete state.hitbox.pointOffsets;
+      delete state.hitbox.centerX;
+      delete state.hitbox.insideEdge;
       state.hitbox.shape = shape;
 
       if (shape === 'sphere') {
@@ -1559,10 +1640,13 @@
         document.getElementById('lblStudioHitboxOffsetY').textContent = `${h.offsetY}px`;
       }
 
-      document.getElementById('chkStudioClipGifts').checked = state.clipGifts !== false;
+      document.getElementById('chkStudioClipGifts').checked = !state.clipGifts;
       document.getElementById('chkStudioGlassRealism').checked = state.glassRealism !== false;
       const btnStudio = document.getElementById('btnToggleHitboxStudio');
-      if (btnStudio) btnStudio.textContent = state.showHitbox ? '👁️ Khung Dây: BẬT' : '👁️ Khung Dây: TẮT';
+      if (btnStudio) {
+        btnStudio.textContent = state.showHitbox ? 'Ẩn khung' : 'Hiện khung';
+        btnStudio.setAttribute('aria-pressed', state.showHitbox);
+      }
       const btnCanvas = document.getElementById('btnToggleHitboxCanvas');
       if (btnCanvas) btnCanvas.classList.toggle('active', state.showHitbox);
     }
@@ -1816,9 +1900,153 @@
       };
     }
 
+    function showStudioHitboxFitStatus(message) {
+      const active = Boolean(hitboxFit);
+      const stage = document.getElementById('stageArea');
+      const modeChanged = stage.classList.contains('is-fitting-hitbox') !== active;
+      document.getElementById('startHitboxFit').disabled = active;
+      document.getElementById('cancelHitboxFit').hidden = !active;
+      document.getElementById('hitboxFitKeys').hidden = !active;
+      const status = message || (active
+        ? `${hitboxFit.points.length + 1}/5 · ${hitboxFitSteps[hitboxFit.points.length]}`
+        : 'Chọn hai mép miệng, hai thành và đáy trên ảnh hũ.');
+      document.getElementById('hitboxFitStatus').textContent = status;
+      document.getElementById('hitboxStageStatus').textContent = status;
+      document.getElementById('hitboxStagePrompt').hidden = !active;
+      stage.classList.toggle('is-fitting-hitbox', active);
+      canvas.classList.toggle('is-fitting-hitbox', active);
+      canvas.title = active ? 'Bấm ảnh hoặc dùng phím mũi tên và Enter để chọn điểm. Esc để hủy.' : '';
+      if (modeChanged) applyZoom();
+    }
+
+    function startStudioHitboxFit() {
+      if (hitboxFit) return;
+      state.showHitbox = true;
+      const geom = getStudioJarGeometry();
+      const left = getCavityPoints(geom, state.hitbox).at(-1);
+      hitboxFit = { points: [], cursor: clampStudioHitboxPoint(left, geom) };
+      applyHitboxToStudioUI();
+      showStudioHitboxFitStatus();
+      if (window.matchMedia('(max-width: 740px)').matches) {
+        document.getElementById('stageArea').scrollIntoView({ block: 'nearest' });
+      }
+      canvas.focus({ preventScroll: true });
+      redraw();
+    }
+
+    function cancelStudioHitboxFit(message) {
+      if (!hitboxFit) return;
+      hitboxFit = null;
+      showStudioHitboxFitStatus(message);
+      redraw();
+    }
+
+    function clampStudioHitboxPoint(point, { imgX, imgY, w, h }) {
+      return {
+        x: Math.max(imgX, Math.min(imgX + w, point.x)),
+        y: Math.max(imgY, Math.min(imgY + h, point.y))
+      };
+    }
+
+    function addStudioHitboxAnchor(point) {
+      const geom = getStudioJarGeometry();
+      const clamped = clampStudioHitboxPoint(point, geom);
+      if (point.x !== clamped.x || point.y !== clamped.y) {
+        showStudioHitboxFitStatus('Chọn một điểm bên trong ảnh hũ.');
+        return;
+      }
+      const [mouthLeft, mouthRight, right, bottom] = hitboxFit.points;
+      const step = hitboxFit.points.length;
+      const invalid = [
+        false,
+        step === 1 && point.x - mouthLeft.x < geom.w * .04,
+        step === 2 && point.y <= Math.max(mouthLeft.y, mouthRight.y),
+        step === 3 && (point.y <= right.y || point.x >= right.x),
+        step === 4 && (point.x >= bottom.x || point.y >= bottom.y || point.y <= Math.max(mouthLeft.y, mouthRight.y))
+      ];
+      if (invalid[step]) {
+        showStudioHitboxFitStatus(`Chọn lại điểm ${step + 1}. ${hitboxFitSteps[step]}`);
+        return;
+      }
+      if (step < 4) {
+        hitboxFit.points.push(point);
+        hitboxFit.cursor = point;
+        showStudioHitboxFitStatus();
+        redraw();
+        return;
+      }
+      const next = fitRoundJarCavity(geom, [...hitboxFit.points, point]);
+      const points = next && getCavityPoints(geom, next);
+      if (!points?.every((_, i) => isValidStudioCavity(points, i))) {
+        showStudioHitboxFitStatus('Các điểm chưa tạo được lòng hũ. Chọn lại thành trái hoặc hủy để căn lại.');
+        return;
+      }
+      state.hitbox = next;
+      state.clipGifts = false;
+      applyHitboxToStudioUI();
+      rebuildPreviewWalls();
+      cancelStudioHitboxFit('Đã căn khung. Bấm Thả thử quà để kiểm tra.');
+      clearSimulatedGifts();
+      document.getElementById('startHitboxFit').focus({ preventScroll: true });
+    }
+
+    function resetStudioHitboxPoints() {
+      cancelStudioHitboxFit();
+      delete state.hitbox.pointOffsets;
+      rebuildPreviewWalls();
+      redraw();
+    }
+
+    function pickStudioHitboxPoint(evt) {
+      if (!state.showHitbox || !document.getElementById('studioHitboxDetails').open) return;
+      const geom = getStudioJarGeometry();
+      const points = getCavityPoints(geom, state.hitbox);
+      const { x, y } = getCanvasCoords(evt);
+      let closest = 11 * canvas.width / canvas.getBoundingClientRect().width;
+      let index = -1;
+      points.forEach((point, i) => {
+        const distance = Math.hypot(x - point.x, y - point.y);
+        if (distance >= closest) return;
+        closest = distance;
+        index = i;
+      });
+      if (index >= 0) return { index, x, y, geom, point: points[index] };
+    }
+
+    function isValidStudioCavity(points, index) {
+      if (points[0].x - points.at(-1).x < 8) return false;
+      const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      const prev = (index + points.length - 1) % points.length;
+      for (const edge of [prev, index]) {
+        const end = (edge + 1) % points.length;
+        const a = points[edge];
+        const b = points[end];
+        if (Math.hypot(a.x - b.x, a.y - b.y) < .1) return false;
+        for (let i = 0; i < points.length; i++) {
+          const j = (i + 1) % points.length;
+          if (i === edge || i === end || j === edge) continue;
+          const c = points[i];
+          const d = points[j];
+          if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
+        }
+      }
+      return true;
+    }
+
     canvas.addEventListener('pointerdown', (evt) => {
-      if (evt.button !== 0) return;
+      if (evt.button !== 0 || !evt.isPrimary) return;
+      if (hitboxFit) {
+        addStudioHitboxAnchor(getCanvasCoords(evt));
+        return;
+      }
       canvas.setPointerCapture(evt.pointerId);
+      const handle = pickStudioHitboxPoint(evt);
+      if (handle) {
+        hitboxDrag = { ...handle, pointerId: evt.pointerId, offset: state.hitbox.pointOffsets?.[handle.index] || { x: 0, y: 0 } };
+        canvas.style.cursor = 'grabbing';
+        redraw();
+        return;
+      }
       const { x, y } = getCanvasCoords(evt);
       for (let i = state.stickers.length - 1; i >= 0; i--) {
         const s = state.stickers[i];
@@ -1842,6 +2070,24 @@
     });
 
     window.addEventListener('pointermove', (evt) => {
+      if (hitboxFit) {
+        if (evt.target === canvas) hitboxFit.cursor = getCanvasCoords(evt);
+        return;
+      }
+      if (hitboxDrag?.pointerId === evt.pointerId) {
+        const { x, y } = getCanvasCoords(evt);
+        const { index, geom, point, offset } = hitboxDrag;
+        const dx = Math.max(0, Math.min(canvas.width, point.x + x - hitboxDrag.x)) - point.x;
+        const dy = Math.max(0, Math.min(canvas.height, point.y + y - hitboxDrag.y)) - point.y;
+        const pointOffsets = { ...state.hitbox.pointOffsets, [index]: { x: offset.x + dx / geom.w, y: offset.y + dy / geom.h } };
+        if (isValidStudioCavity(getCavityPoints(geom, { ...state.hitbox, pointOffsets }), index)) {
+          state.hitbox.pointOffsets = pointOffsets;
+          rebuildPreviewWalls();
+          redraw();
+        }
+        return;
+      }
+      if (evt.target === canvas && !state.isDraggingSticker) canvas.style.cursor = pickStudioHitboxPoint(evt) ? 'grab' : '';
       if (!state.isDraggingSticker || state.selectedStickerIdx < 0) return;
       const { x, y } = getCanvasCoords(evt);
       const s = state.stickers[state.selectedStickerIdx];
@@ -1850,8 +2096,37 @@
       redraw();
     });
 
-    for (const eventName of ['pointerup', 'pointercancel']) {
-      canvas.addEventListener(eventName, () => { state.isDraggingSticker = false; });
+    canvas.addEventListener('keydown', evt => {
+      if (!hitboxFit) return;
+      if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        addStudioHitboxAnchor(hitboxFit.cursor);
+        return;
+      }
+      const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[evt.key];
+      if (!direction) return;
+      evt.preventDefault();
+      const { x, y } = hitboxFit.cursor;
+      const step = evt.shiftKey ? 12 : 2;
+      hitboxFit.cursor = clampStudioHitboxPoint({ x: x + direction[0] * step, y: y + direction[1] * step }, getStudioJarGeometry());
+      redraw();
+    });
+
+    window.addEventListener('keydown', evt => {
+      if (!hitboxFit || evt.key !== 'Escape') return;
+      evt.preventDefault();
+      cancelStudioHitboxFit();
+      document.getElementById('startHitboxFit').focus({ preventScroll: true });
+    });
+
+    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(eventName, evt => {
+        state.isDraggingSticker = false;
+        if (hitboxDrag?.pointerId !== evt.pointerId) return;
+        hitboxDrag = undefined;
+        canvas.style.cursor = '';
+        redraw();
+      });
     }
 
     // ==========================================
@@ -1860,7 +2135,8 @@
     function getStudioJarConfig() {
       const geom = getStudioJarGeometry();
       return {
-        style: state.baseImgUrl.includes('iridescent_fishbowl') ? 'fishbowl' : (state.baseImgUrl ? 'custom_image' : 'mason'),
+        style: state.tree ? 'christmas_tree' :
+          state.baseImgUrl.includes('iridescent_fishbowl') ? 'fishbowl' : (state.baseImgUrl ? 'custom_image' : 'mason'),
         customJarImage: state.baseImgUrl,
         frontOverlayImage: state.frontOverlayUrl,
         hideDefaultJarOnCustom: state.hideDefaultJar,
@@ -1934,6 +2210,7 @@
     }
 
     function switchSidebarTab(tab) {
+      if (tab !== 'hitbox') cancelStudioHitboxFit();
       if (tab === 'hitbox' && !state.showHitbox) toggleHitboxWireframe();
       ['jar', 'hitbox', 'stickers', 'shimmer', 'padding'].forEach(t => {
         const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
@@ -1967,6 +2244,7 @@
     }
 
     function useStudioFishbowl() {
+      setStudioTreeMode(false);
       ++studioJarImageRequest;
       discardPendingJarArtwork();
       state.sampleName = '';
@@ -1978,6 +2256,7 @@
     }
 
     function loadJarImage(url) {
+      cancelStudioHitboxFit();
       state.baseImgUrl = url;
       state.baseImg = null;
       updateJarSample();
@@ -2023,6 +2302,7 @@
     function studioLoop(time) {
       studioAnimTime = time;
       if (simulatedGifts.length) {
+        if (state.tree) advancePreviewTreeGifts(Date.now());
         studioPhysicsTime += Math.max(0, Math.min(50, time - lastStudioFrame));
         const step = 1000 / 120;
         while (studioPhysicsTime >= step) {
@@ -2030,14 +2310,23 @@
           studioPhysicsTime -= step;
         }
         simulatedGifts = simulatedGifts.filter(body => {
-          if (body.position.y <= canvas.height + 40) return true;
+          if (body.treeHang || body.position.y <= canvas.height + 40) return true;
           Matter.World.remove(previewEngine.world, body);
           return false;
         });
       }
       lastStudioFrame = time;
-      if (state.showShimmer || simulatedGifts.length) redraw();
+      if (state.showShimmer || simulatedGifts.length || hitboxFit) redraw();
       requestAnimationFrame(studioLoop);
+    }
+
+    function advancePreviewTreeGifts(now) {
+      const geom = getStudioJarGeometry();
+      for (const body of simulatedGifts) {
+        if (!body.treeHang || now - body.treeHang.startedAt < TREE_HANG_DURATION) continue;
+        const frame = treeGiftFrame(body.treeHang, body.giftRadius, geom, now, !studioReducedMotion.matches);
+        dropTreeGiftBody(previewEngine.world, body, frame);
+      }
     }
 
     // KHỞI ĐỘNG BAN ĐẦU: NẠP CẤU HÌNH TRỰC TIẾP TỪ SERVER

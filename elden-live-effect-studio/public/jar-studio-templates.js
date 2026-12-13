@@ -76,6 +76,7 @@ async function handleCustomJarUpload(input, layer) {
       if (keep && Math.abs(ratio / (state.baseW / state.baseH) - 1) > .02) {
         throw new Error('Ảnh chưa đúng tỷ lệ ' + studioJarAspects[state.aspect] + '. Hãy dùng kích thước trong hướng dẫn.');
       }
+      setStudioTreeMode(false);
       discardPendingJarArtwork();
       state.pendingImage = file;
       state.baseImgUrl = url;
@@ -114,11 +115,12 @@ function clearStudioStickers() {
 function loadStudioJarDesign(design, name = '') {
   ++studioJarImageRequest;
   discardPendingJarArtwork();
+  setStudioTreeMode(isChristmasTree(design.style));
   state.sampleName = name;
   state.selectedStickerIdx = -1;
 
   if (design.hitbox) state.hitbox = { ...design.hitbox };
-  state.clipGifts = design.clipGiftsToJar ?? state.clipGifts;
+  state.clipGifts = design.clipGiftsToJar === true;
   state.glassRealism = design.glassRealism ?? state.glassRealism;
   state.hideDefaultJar = design.hideDefaultJarOnCustom ?? true;
   state.showSparkles = design.shimmerSparkles ?? state.showSparkles;
@@ -141,6 +143,13 @@ function loadStudioJarDesign(design, name = '') {
   for (const [part, value] of [['Top', state.padTop], ['Bottom', state.padBottom], ['Sides', state.padLeft]]) {
     document.getElementById('pad' + part + 'Slider').value = value;
     document.getElementById('lblPad' + part).textContent = value + 'px';
+  }
+  if (state.tree) {
+    for (const [field, slider] of [['jarPosX', 'studioObsPosXSlider'], ['jarPosY', 'studioObsPosYSlider'], ['jarScale', 'studioObsScaleSlider']]) {
+      if (design[field] === undefined) continue;
+      document.getElementById(slider).value = design[field];
+      updateStudioObsPos(field, design[field]);
+    }
   }
 
   const aspect = Object.hasOwn(studioJarAspects, design.jarAspect) ? design.jarAspect : state.aspect;
@@ -350,6 +359,7 @@ async function refreshStudioJarTemplates() {
     const preview = document.createElement('div');
     preview.className = 'jar-template-art';
     const front = getJarTemplateFront(template);
+    const tree = isChristmasTree(template.stateData?.design?.style);
     for (const source of [template.previewUrl || template.imageUrl, front]) {
       if (!source) continue;
       const img = document.createElement('img');
@@ -364,9 +374,9 @@ async function refreshStudioJarTemplates() {
     const meta = document.createElement('small');
     meta.textContent = [
       studioJarAspects[template.aspect],
-      front ? 'Hai lớp ảnh' : 'Một lớp ảnh',
+      tree ? 'Quà treo 30 giây' : (front ? 'Hai lớp ảnh' : 'Một lớp ảnh'),
       template.isActive ? 'Đang dùng trên OBS' : '',
-      template.stateData?.design?.hitbox ? '' : 'Dùng hitbox đang áp dụng'
+      tree || template.stateData?.design?.hitbox ? '' : 'Dùng hitbox đang áp dụng'
     ].filter(Boolean).join(' · ');
     const actions = document.createElement('div');
     actions.className = 'studio-panel-actions';
@@ -399,6 +409,7 @@ async function refreshStudioJarTemplates() {
         showToast('', 'Đã xóa mẫu "' + template.name + '".');
       }]
     ]) {
+      if (template.builtIn && label === 'Xóa') continue;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = label === 'Xóa' ? 'btn btn-danger btn-sm' : 'btn btn-sm';
@@ -452,8 +463,10 @@ async function downloadJarReference(layer) {
   const points = getCavityPoints(geometry, state.hitbox);
   const right = points[0];
   const left = points.at(-1);
-  const mouthHalf = (right.x - left.x) / 2;
+  const mouthHalf = Math.hypot(right.x - left.x, right.y - left.y) / 2;
   const mouthCenter = (right.x + left.x) / 2;
+  const mouthY = (right.y + left.y) / 2;
+  const mouthAngle = Math.atan2(right.y - left.y, right.x - left.x);
   const lipHeight = Math.min(h * .035, mouthHalf * .20);
 
   drawing.scale(art.width / w, art.height / h);
@@ -483,7 +496,7 @@ async function downloadJarReference(layer) {
   drawing.setLineDash([]);
 
   drawing.beginPath();
-  drawing.ellipse(mouthCenter, right.y, mouthHalf, lipHeight, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI);
+  drawing.ellipse(mouthCenter, mouthY, mouthHalf, lipHeight, mouthAngle, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI);
   drawing.strokeStyle = front ? '#ff9b7a' : '#ffe092';
   drawing.lineWidth = front ? 6 : 3;
   drawing.lineCap = 'round';

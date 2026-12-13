@@ -17,6 +17,8 @@ const files = entries.flatMap(entry => {
 });
 for (const required of [
   'server.js', 'studio-update.js', 'public/admin.html', 'public/brand/elden-media.png',
+  'public/builtin/obs/reconnect-script.js',
+  'public/builtin/jar/christmas-tree.png', 'public/builtin/jar/tree-gifts.js',
   'public/builtin/jar/iridescent_fishbowl_transparent.png',
   'public/builtin/jar/iridescent_fishbowl_front_overlay.png',
   'public/builtin/jar/jar_template_guide.svg'
