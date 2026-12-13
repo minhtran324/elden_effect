@@ -130,7 +130,14 @@ export function installedStudioVersion(appDir, fallback) {
   } catch (error) {
     console.warn('Không đọc được phiên bản Studio:', error.message);
   }
-  return parseVersion(fallback) || '1.0.0';
+  const configured = parseVersion(fallback) || '1.0.0';
+  try {
+    const packageVersion = parseVersion(readMetadata(path.join(appDir, 'package.json'))?.version);
+    if (packageVersion && isNewerVersion(packageVersion, configured)) return packageVersion;
+  } catch (error) {
+    console.warn('Không đọc được phiên bản mã nguồn:', error.message);
+  }
+  return configured;
 }
 
 function destinationFile(appDir, file) {
