@@ -4768,7 +4768,7 @@
     "category": "mega"
   },
   {
-    "id": "16282",
+    "id": "18299",
     "name": "Viking Hammer",
     "coins": 1500,
     "icon": "🚀",
@@ -4776,7 +4776,7 @@
     "category": "mega"
   },
   {
-    "id": "18299",
+    "id": "16282",
     "name": "Viking Hammer",
     "coins": 1500,
     "icon": "🚀",
@@ -5992,11 +5992,11 @@
     "category": "ultra"
   },
   {
-    "id": "11068",
+    "id": "8503",
     "name": "Chim ưng",
     "coins": 10999,
     "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/1d91543decd90e6905aa134ca01a9a43.png~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6026505eea9b9bce071dd699253abf6a~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -6008,11 +6008,11 @@
     "category": "ultra"
   },
   {
-    "id": "8503",
+    "id": "11068",
     "name": "Chim ưng",
     "coins": 10999,
     "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6026505eea9b9bce071dd699253abf6a~tplv-obj.webp",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/1d91543decd90e6905aa134ca01a9a43.png~tplv-obj.webp",
     "category": "ultra"
   },
   {
@@ -6536,19 +6536,19 @@
     "category": "ultra"
   },
   {
-    "id": "8624",
-    "name": "Zeus",
-    "coins": 34000,
-    "icon": "🦁",
-    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/01793f9afe15f5037a9dc10435c37c85.png~tplv-obj.webp",
-    "category": "ultra"
-  },
-  {
     "id": "16284",
     "name": "Zeus",
     "coins": 34000,
     "icon": "🦁",
     "iconUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/01793f9afe15f5037a9dc10435c37c85.png~tplv-obj.webp",
+    "category": "ultra"
+  },
+  {
+    "id": "8624",
+    "name": "Zeus",
+    "coins": 34000,
+    "icon": "🦁",
+    "iconUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/01793f9afe15f5037a9dc10435c37c85.png~tplv-obj.webp",
     "category": "ultra"
   },
   {

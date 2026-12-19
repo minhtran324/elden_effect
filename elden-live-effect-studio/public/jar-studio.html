@@ -114,7 +114,7 @@
     }
     .sidebar-tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       background: #0b1120;
       border-bottom: 1px solid var(--border);
     }
@@ -371,6 +371,7 @@
     }
   </style>
   <link rel="stylesheet" href="/studio-ui.css">
+  <link rel="stylesheet" href="/builtin/jar/gift-bubbles.css">
   <link rel="icon" href="/brand/elden-media.png" type="image/png">
 </head>
 <body data-studio-page="jar-studio">
@@ -414,6 +415,9 @@
         </button>
         <button class="sidebar-tab-btn" id="tabBtnPadding" onclick="switchSidebarTab('padding')">
           Căn chỉnh
+        </button>
+        <button type="button" class="sidebar-tab-btn" id="tabBtnBubbles" onclick="switchSidebarTab('bubbles')">
+          Bong bóng quà
         </button>
       </div>
 
@@ -469,7 +473,15 @@
 
           <div class="panel-box">
             <h2 class="panel-box-title">Thư viện mẫu hũ</h2>
-            <form class="jar-design-tools" onsubmit="saveStudioJarTemplate(event)">
+            <section class="jar-design-tools" id="studioPrivateJarPanel" aria-label="Quyền sử dụng hũ" hidden>
+              <strong id="studioPrivateJarName"></strong>
+              <div class="studio-panel-actions">
+                <button class="btn studio-primary btn-sm" type="button" onclick="copyStudioPrivateJarLink()">Sao chép link OBS riêng</button>
+                <button class="btn btn-sm" type="button" onclick="editStudioJarPin(studioPrivateJar.template, 'change')">Đổi mã</button>
+                <button class="btn btn-sm" type="button" onclick="exitStudioPrivateJar()">Thoát chỉnh sửa</button>
+              </div>
+            </section>
+            <form class="jar-design-tools" id="studioNewTemplateForm" onsubmit="saveStudioJarTemplate(event)">
               <label class="studio-field" for="jarTemplateName">Tên mẫu</label>
               <input id="jarTemplateName" type="text" maxlength="80" placeholder="Ví dụ Hũ pha lê xanh" required>
               <div class="studio-panel-actions">
@@ -815,6 +827,34 @@
           </div>
         </div>
 
+        <div id="paneBubbles" style="display: none;">
+          <section class="bubble-editor" aria-labelledby="bubbleEditorTitle">
+            <h2 id="bubbleEditorTitle">Bong bóng quà</h2>
+            <p class="bubble-editor-caption">Đặt lời yêu cầu cho từng món quà. Bong bóng hiện trên cùng nguồn OBS của hũ.</p>
+            <label class="bubble-editor-toggle"><input type="checkbox" id="bubbleEnabled" disabled> Hiện bong bóng trên OBS</label>
+            <div class="bubble-editor-layout">
+              <label class="bubble-editor-label">Vị trí
+                <select id="bubblePlacement" disabled>
+                  <option value="top-left">Trên trái</option><option value="top-center">Trên giữa</option><option value="top-right">Trên phải</option>
+                  <option value="bottom-left">Dưới trái</option><option value="bottom-center">Dưới giữa</option><option value="bottom-right">Dưới phải</option>
+                </select>
+              </label>
+              <label class="bubble-editor-label">Kích thước
+                <select id="bubbleSize" disabled>
+                  <option value="small">Nhỏ</option><option value="normal">Vừa</option><option value="large">Lớn</option>
+                </select>
+              </label>
+            </div>
+            <div class="bubble-editor-actions">
+              <button type="button" class="btn btn-sm" id="bubbleAdd" disabled>Thêm bong bóng</button>
+              <button type="button" class="btn btn-sm studio-primary" id="bubbleSave" disabled>Lưu lên OBS</button>
+              <button type="button" class="btn btn-sm" id="bubbleRevert" hidden>Bỏ bản chỉnh sửa</button>
+              <button type="button" class="btn btn-sm" id="bubbleReset" disabled>Đặt lại bộ đếm</button>
+            </div>
+            <p class="bubble-editor-status" id="bubbleStatus" role="status" aria-live="polite">Đang kết nối với Studio…</p>
+            <div class="bubble-editor-list" id="bubbleEditorList"></div>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -822,6 +862,7 @@
     <div class="canvas-stage bg-checker" id="stageArea">
       <div class="canvas-wrapper" id="canvasWrapper">
         <canvas id="stageCanvas" tabindex="0" aria-label="Bản xem trước hũ" aria-describedby="hitboxFitStatus"></canvas>
+        <div id="giftBubblesPreview" class="gift-bubbles-stage" hidden></div>
       </div>
 
       <!-- FLOATING CANVAS CONTROLS -->
@@ -848,6 +889,20 @@
     </div>
 
   </div>
+
+  <dialog class="studio-chroma-dialog studio-jar-pin-dialog" id="studioJarPinDialog" aria-labelledby="studioJarPinTitle">
+    <form class="jar-design-tools" id="studioJarPinForm" onsubmit="submitStudioJarPin(event)">
+      <div class="studio-chroma-heading"><h2 id="studioJarPinTitle"></h2></div>
+      <p class="editor-tip" id="studioJarPinHint"></p>
+      <label class="studio-field" for="studioJarPin">Mã 8 chữ số</label>
+      <input type="password" id="studioJarPin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required>
+      <p class="editor-tip" id="studioJarPinStatus" role="status"></p>
+      <div class="studio-chroma-footer">
+        <button class="btn btn-sm" type="button" id="studioJarPinCancel" onclick="document.getElementById('studioJarPinDialog').close()">Hủy</button>
+        <button class="btn studio-primary btn-sm" type="submit" id="studioJarPinSubmit">Mở khóa</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="studio-chroma-dialog" id="studioChromaDialog" aria-labelledby="studioChromaTitle">
     <form onsubmit="applyStickerChroma(event)">
@@ -890,11 +945,27 @@
     <span id="toastText">Thành công!</span>
   </div>
 
+  <dialog id="bubbleGiftPicker" class="bubble-picker" aria-labelledby="bubbleGiftPickerTitle">
+    <div class="bubble-picker-heading">
+      <h2 id="bubbleGiftPickerTitle">Chọn quà TikTok</h2>
+      <form method="dialog"><button class="btn btn-sm">Đóng</button></form>
+    </div>
+    <input type="search" id="bubbleGiftSearch" placeholder="Tìm Hoa hồng, Bánh vòng…" aria-label="Tìm theo tên hoặc ID món quà" autocomplete="off">
+    <div id="bubbleGiftResults" class="bubble-picker-results" aria-label="Quà TikTok"></div>
+    <div class="bubble-editor-actions">
+      <button type="button" id="bubbleGiftMore" class="btn btn-sm" hidden>Xem thêm quà</button>
+      <button type="button" id="bubbleGiftRefresh" class="btn btn-sm">Làm mới danh mục</button>
+    </div>
+  </dialog>
+
   <script src="/vendor/matter.min.js"></script>
   <script src="/jar-geometry.js"></script>
   <script src="/builtin/jar/tree-gifts.js"></script>
   <script src="/jar-studio-templates.js"></script>
   <script defer src="/jar-studio-chroma.js"></script>
+  <script defer src="/socket.io/socket.io.js"></script>
+  <script defer src="/builtin/jar/gift-bubbles.js"></script>
+  <script defer src="/builtin/jar/gift-bubbles-editor.js"></script>
   <script>
     // ==========================================
     // KHỞI TẠO TRẠNG THÁI STUDIO
@@ -2175,6 +2246,7 @@
       const buttons = document.querySelectorAll('[onclick="quickApplyToObs()"]');
       buttons.forEach(button => { button.disabled = true; });
       showToast('', 'Đang áp dụng mẫu hũ…');
+      const profile = studioPrivateJar;
       const payload = getStudioJarConfig();
       const rear = state.pendingImage;
       const front = state.pendingFrontImage;
@@ -2196,11 +2268,12 @@
             body: JSON.stringify(payload)
           };
         }
-        const { config } = await requestStudioTemplate('/api/jar/config', options);
+        const { config } = await requestStudioJarConfig(options, profile);
+        if (studioPrivateJar !== profile) return;
         adoptStudioJarLayer('rear', rear, config.customJarImage);
         adoptStudioJarLayer('front', front, config.frontOverlayImage);
         updateJarSample();
-        showToast('', 'Đã áp dụng mẫu hũ lên OBS');
+        showToast('', studioPrivateJar ? 'Đã cập nhật nguồn OBS riêng của hũ.' : 'Đã áp dụng mẫu hũ lên OBS');
         await refreshStudioJarTemplates();
       } catch (err) {
         showToast('', err.message);
@@ -2212,7 +2285,8 @@
     function switchSidebarTab(tab) {
       if (tab !== 'hitbox') cancelStudioHitboxFit();
       if (tab === 'hitbox' && !state.showHitbox) toggleHitboxWireframe();
-      ['jar', 'hitbox', 'stickers', 'shimmer', 'padding'].forEach(t => {
+      document.getElementById('stageArea').dataset.bubblesOpen = String(tab === 'bubbles');
+      ['jar', 'hitbox', 'stickers', 'shimmer', 'padding', 'bubbles'].forEach(t => {
         const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
         const pane = document.getElementById(`pane${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (btn) btn.classList.toggle('active', t === tab);
@@ -2336,13 +2410,6 @@
         const data = await res.json();
         const cfg = data.config || {};
         if (!res.ok || !data.success) throw new Error(data.error || 'Không đọc được cấu hình hũ');
-        state.bounciness = Number(cfg.bounciness ?? 0.2);
-        for (const [field, slider] of [['jarPosX', 'studioObsPosXSlider'], ['jarPosY', 'studioObsPosYSlider'], ['jarScale', 'studioObsScaleSlider']]) {
-          if (cfg[field] === undefined) continue;
-          document.getElementById(slider).value = cfg[field];
-          updateStudioObsPos(field, cfg[field]);
-        }
-        state.debugHitbox = !!cfg.debugHitbox;
         loadStudioJarDesign(cfg);
       } catch (err) {
         console.warn('Fallback default:', err);

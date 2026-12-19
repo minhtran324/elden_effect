@@ -147,6 +147,8 @@
   <script src="/builtin/jar/tree-gifts.js"></script>
   <script src="/jar-glass-effects.js"></script>
   <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="/builtin/jar/gift-bubbles.css">
+  <script src="/builtin/jar/gift-bubbles.js"></script>
 </head>
 <body>
 
@@ -173,6 +175,8 @@
       <div class="banner-badge">Đã đạt mục tiêu!</div>
     </div>
   </div>
+
+  <div id="giftBubblesOverlay" class="gift-bubbles-stage" hidden></div>
 
   <script>
     // ==========================================
@@ -707,7 +711,10 @@
     let shakeAnimation;
     let pendingBreak;
     let bannerTimer;
-    const previewMode = new URLSearchParams(location.search).has('preview');
+    const jarPageParams = new URLSearchParams(location.search);
+    const previewMode = jarPageParams.has('preview');
+    const privateJarId = jarPageParams.get('jar');
+    const privateJarKey = new URLSearchParams(location.hash.slice(1)).get('access');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 
@@ -2702,8 +2709,10 @@
       reconnectionDelay: 1000,
       reconnectionDelayMax: 3000,
       timeout: 20000,
+      auth: privateJarId === null ? {} : { jar: privateJarId, key: privateJarKey },
       transports: ['websocket', 'polling']
     });
+    GiftBubbles.mountOverlay(document.getElementById('giftBubblesOverlay'), socket, previewMode);
 
     let configRevision = 0;
     let configReady = false;
@@ -2896,7 +2905,14 @@
     async function fetchAndApplyInitialConfig() {
       const revision = configRevision;
       try {
-        const res = await fetch('/api/jar/config', { cache: 'no-store' });
+        const url = new URL('/api/jar/config', location.origin);
+        const headers = {};
+        if (privateJarId !== null) {
+          url.searchParams.set('jar', privateJarId);
+          headers.Authorization = 'Bearer ' + privateJarKey;
+        }
+        const res = await fetch(url, { cache: 'no-store', headers });
+        if (res.status === 403 && privateJarId !== null) hidePrivateJar();
         const data = await res.json();
         if (data.success && revision === configRevision) applyJarConfig(data.config);
       } catch (_) {}
@@ -2904,6 +2920,7 @@
 
     function publishJarState() {
       if (!previewMode) {
+        if (privateJarId !== null) return;
         if (socket.connected && configReady && inventoryDirty) {
           socket.emit('jar_report_inventory', [...giftInventory.values()]);
           inventoryDirty = false;
@@ -2930,10 +2947,18 @@
         socket.emit('jar_sync_session', previewMode ? 'preview' : 'obs', restoreJarSession);
       }
     });
+    function hidePrivateJar() {
+      configRevision++;
+      configReady = false;
+      document.getElementById('stage-container').hidden = true;
+      document.getElementById('giftBubblesOverlay').hidden = true;
+    }
     socket.on('disconnect', () => {
       jarSyncPending = true;
+      if (privateJarId !== null) hidePrivateJar();
       publishJarState();
     });
+    socket.on('connect_error', () => { if (privateJarId !== null) hidePrivateJar(); });
     socket.on('jar_drop_gift', data => { if (acceptJarSessionEvent(data)) dropGift(data); });
     socket.on('jar_action', data => { if (acceptJarSessionEvent(data)) triggerAction(data); });
     socket.on('jar_config_updated', (config) => {

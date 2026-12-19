@@ -246,6 +246,11 @@
   box-shadow: 0 15px 40px #0008;
 }
 .studio-chroma-dialog::backdrop { background: #050912b8; }
+.studio-jar-pin-dialog { width: min(420px, calc(100% - 24px)); }
+.studio-jar-pin-dialog .jar-design-tools { margin: 0; }
+.studio-jar-pin-dialog input[type=password] { width: 100%; padding: 8px; }
+#studioPrivateJarPanel[hidden], #studioNewTemplateForm[hidden] { display: none; }
+#studioJarPinStatus:empty { display: none; }
 .studio-chroma-heading, .studio-chroma-footer {
   display: flex;
   flex-wrap: wrap;
@@ -287,6 +292,7 @@
 .jar-template-row { display: grid; grid-template-columns: 54px minmax(0,1fr); align-items: center; gap: 9px; border: 1px solid var(--studio-line); border-radius: 7px; padding: 7px; }
 .jar-template-art { display: grid; width: 54px; height: 54px; border-radius: 4px; background: var(--studio-deep); }
 .jar-template-art img { grid-area: 1 / 1; width: 54px; height: 54px; object-fit: contain; }
+.jar-template-locked-art { place-items: center; font-size: 1.15rem; }
 .jar-template-row strong { overflow-wrap: anywhere; font-size: .82rem; }
 .jar-template-row small { display: block; color: var(--studio-muted); margin: 2px 0 5px; }
 .jar-template-row .btn { min-height: 29px; }

@@ -120,6 +120,10 @@ function loadStudioJarDesign(design, name = '') {
   state.selectedStickerIdx = -1;
 
   if (design.hitbox) state.hitbox = { ...design.hitbox };
+  if (typeof design.enabled === 'boolean') {
+    state.bounciness = Number(design.bounciness ?? 0.2);
+    state.debugHitbox = design.debugHitbox === true;
+  }
   state.clipGifts = design.clipGiftsToJar === true;
   state.glassRealism = design.glassRealism ?? state.glassRealism;
   state.hideDefaultJar = design.hideDefaultJarOnCustom ?? true;
@@ -144,12 +148,10 @@ function loadStudioJarDesign(design, name = '') {
     document.getElementById('pad' + part + 'Slider').value = value;
     document.getElementById('lblPad' + part).textContent = value + 'px';
   }
-  if (state.tree) {
-    for (const [field, slider] of [['jarPosX', 'studioObsPosXSlider'], ['jarPosY', 'studioObsPosYSlider'], ['jarScale', 'studioObsScaleSlider']]) {
-      if (design[field] === undefined) continue;
-      document.getElementById(slider).value = design[field];
-      updateStudioObsPos(field, design[field]);
-    }
+  for (const [field, slider] of [['jarPosX', 'studioObsPosXSlider'], ['jarPosY', 'studioObsPosYSlider'], ['jarScale', 'studioObsScaleSlider']]) {
+    if (design[field] === undefined) continue;
+    document.getElementById(slider).value = design[field];
+    updateStudioObsPos(field, design[field]);
   }
 
   const aspect = Object.hasOwn(studioJarAspects, design.jarAspect) ? design.jarAspect : state.aspect;
@@ -264,8 +266,115 @@ function getJarTemplateFront(template) {
   return template.frontImageUrl || template.stateData?.design?.frontOverlayImage || '';
 }
 
+let studioPrivateJar = null;
+let studioJarPinTarget;
+
+function requestStudioJarConfig(options, profile = studioPrivateJar) {
+  if (!profile) return requestStudioTemplate('/api/jar/config', options);
+  const headers = new Headers(options?.headers);
+  headers.set('Authorization', 'Bearer ' + profile.token);
+  return requestStudioTemplate('/api/jar/config?jar=' + encodeURIComponent(profile.template.id), { ...options, headers });
+}
+
+function setStudioPrivateJar(profile) {
+  studioPrivateJar = profile;
+  document.getElementById('studioPrivateJarPanel').hidden = !profile;
+  document.getElementById('studioNewTemplateForm').hidden = Boolean(profile);
+  document.getElementById('studioPrivateJarName').textContent = profile ? `Đang chỉnh hũ riêng · ${profile.template.name}` : '';
+  for (const button of document.querySelectorAll('[onclick="quickApplyToObs()"]')) {
+    button.textContent = profile ? 'Lưu hũ riêng lên OBS' : 'Áp dụng lên OBS';
+  }
+}
+
+function editStudioJarPin(template, mode) {
+  const dialog = document.getElementById('studioJarPinDialog');
+  const input = document.getElementById('studioJarPin');
+  const label = { set: 'Đặt mã', unlock: 'Mở khóa', change: 'Đổi mã' }[mode];
+  studioJarPinTarget = { template, mode };
+  document.getElementById('studioJarPinTitle').textContent = `${label} · ${template.name}`;
+  document.getElementById('studioJarPinHint').textContent = {
+    set: 'Chọn riêng 8 chữ số cho hũ này. Sau khi lưu, hũ dùng link OBS riêng.',
+    unlock: 'Nhập mã của hũ để chỉnh mẫu và lấy link OBS.',
+    change: 'Lưu mã mới sẽ thu hồi link OBS cũ. Sao chép link mới sau khi đổi mã.'
+  }[mode];
+  document.getElementById('studioJarPinStatus').textContent = '';
+  document.getElementById('studioJarPinSubmit').textContent = label;
+  dialog.oncancel = event => {
+    if (document.getElementById('studioJarPinSubmit').disabled) event.preventDefault();
+  };
+  dialog.onclose = () => { input.value = ''; };
+  input.autocomplete = mode === 'unlock' ? 'current-password' : 'new-password';
+  input.value = '';
+  dialog.showModal();
+  input.focus();
+}
+
+async function submitStudioJarPin(event) {
+  event.preventDefault();
+  const { template, mode } = studioJarPinTarget;
+  const dialog = document.getElementById('studioJarPinDialog');
+  const input = document.getElementById('studioJarPin');
+  const submit = document.getElementById('studioJarPinSubmit');
+  const cancel = document.getElementById('studioJarPinCancel');
+  const status = document.getElementById('studioJarPinStatus');
+  const headers = { 'Content-Type': 'application/json' };
+  if (mode === 'change') headers.Authorization = 'Bearer ' + studioPrivateJar.token;
+  submit.disabled = cancel.disabled = true;
+  status.textContent = 'Đang kiểm tra mã…';
+  try {
+    const path = '/api/jar/template/' + encodeURIComponent(template.id);
+    const access = await requestStudioTemplate(path + (mode === 'unlock' ? '/unlock' : '/pin'), {
+      method: mode === 'unlock' ? 'POST' : 'PUT', headers, body: JSON.stringify({ pin: input.value })
+    });
+    input.value = '';
+    if (!dialog.open) return;
+    const profile = { template: { id: template.id, name: template.name, locked: true }, token: access.token, viewerKey: access.viewerKey };
+    setStudioPrivateJar(profile);
+    if (mode !== 'change') loadStudioJarDesign(access.config, template.name);
+    dialog.close();
+    showToast('', mode === 'change' ? 'Đã đổi mã và cấp link OBS mới.' : 'Hũ riêng đã mở. Bạn có thể sao chép link OBS.');
+    await refreshStudioJarTemplates();
+  } catch (error) {
+    status.textContent = error.message;
+    input.select();
+  } finally {
+    submit.disabled = cancel.disabled = false;
+  }
+}
+
+async function copyStudioPrivateJarLink() {
+  if (!studioPrivateJar) return;
+  const url = new URL('/jar.html', location.origin);
+  url.searchParams.set('jar', studioPrivateJar.template.id);
+  url.hash = new URLSearchParams({ access: studioPrivateJar.viewerKey });
+  try {
+    await navigator.clipboard.writeText(url.href);
+    showToast('', 'Đã sao chép link OBS của hũ đang mở.');
+  } catch {
+    window.prompt('Sao chép link OBS của hũ đang mở', url.href);
+  }
+}
+
+async function exitStudioPrivateJar() {
+  const current = studioPrivateJar;
+  if (!current) return;
+  try {
+    const { config } = await requestStudioJarConfig(undefined, null);
+    if (studioPrivateJar !== current) return;
+    setStudioPrivateJar(null);
+    loadStudioJarDesign(config);
+    await requestStudioTemplate('/api/jar/template/' + encodeURIComponent(current.template.id) + '/unlock', {
+      method: 'DELETE', headers: { Authorization: 'Bearer ' + current.token }
+    });
+    await refreshStudioJarTemplates();
+  } catch (error) {
+    showToast('', error.message);
+  }
+}
+
 async function saveStudioJarTemplate(event) {
   event.preventDefault();
+  if (studioPrivateJar) return;
   const form = event.currentTarget;
   const button = form.querySelector('button[type=submit]');
   const nameField = document.getElementById('jarTemplateName');
@@ -323,6 +432,8 @@ async function saveStudioJarTemplate(event) {
 }
 
 function openStudioJarTemplate(template, config) {
+  const wasPrivate = Boolean(studioPrivateJar);
+  setStudioPrivateJar(null);
   const design = template.stateData?.design;
   loadStudioJarDesign(config ?? {
     ...(design || {}),
@@ -333,6 +444,7 @@ function openStudioJarTemplate(template, config) {
     stickers: design?.stickers ?? []
   }, template.name);
   document.getElementById('jarTemplateName').value = '';
+  if (wasPrivate && !config) return refreshStudioJarTemplates();
 }
 
 async function refreshStudioJarTemplates() {
@@ -358,6 +470,11 @@ async function refreshStudioJarTemplates() {
     row.className = 'jar-template-row';
     const preview = document.createElement('div');
     preview.className = 'jar-template-art';
+    if (template.locked) {
+      preview.textContent = '🔒';
+      preview.setAttribute('aria-hidden', 'true');
+      preview.classList.add('jar-template-locked-art');
+    }
     const front = getJarTemplateFront(template);
     const tree = isChristmasTree(template.stateData?.design?.style);
     for (const source of [template.previewUrl || template.imageUrl, front]) {
@@ -372,7 +489,7 @@ async function refreshStudioJarTemplates() {
     const title = document.createElement('strong');
     title.textContent = template.name;
     const meta = document.createElement('small');
-    meta.textContent = [
+    meta.textContent = template.locked ? 'Yêu cầu mã 8 chữ số' : [
       studioJarAspects[template.aspect],
       tree ? 'Quà treo 30 giây' : (front ? 'Hai lớp ảnh' : 'Một lớp ảnh'),
       template.isActive ? 'Đang dùng trên OBS' : '',
@@ -380,13 +497,14 @@ async function refreshStudioJarTemplates() {
     ].filter(Boolean).join(' · ');
     const actions = document.createElement('div');
     actions.className = 'studio-panel-actions';
-    for (const [label, action] of [
+    const templateActions = template.locked ? [['Mở khóa', () => editStudioJarPin(template, 'unlock')]] : [
       ['Mở để chỉnh', () => openStudioJarTemplate(template)],
       ['Dùng trên OBS', async () => {
         const { config } = await requestStudioTemplate('/api/jar/apply-template/' + encodeURIComponent(template.id), { method: 'POST' });
         openStudioJarTemplate(template, config);
         showToast('', 'Đã áp dụng mẫu "' + template.name + '" lên OBS.');
       }],
+      ['Đặt mã', () => editStudioJarPin(template, 'set')],
       ['Xóa', async () => {
         const extra = template.isActive ? ' OBS sẽ chuyển về mẫu pha lê gốc.' : '';
         if (!confirm('Xóa mẫu "' + template.name + '" khỏi thư viện?' + extra)) return;
@@ -408,7 +526,17 @@ async function refreshStudioJarTemplates() {
         updateJarSample();
         showToast('', 'Đã xóa mẫu "' + template.name + '".');
       }]
-    ]) {
+    ];
+    if (template.locked && !template.builtIn && studioPrivateJar?.template.id === template.id) {
+      templateActions.push(['Xóa', async () => {
+        if (!confirm(`Xóa hũ "${template.name}" và thu hồi link OBS của hũ?`)) return;
+        await requestStudioTemplate('/api/jar/template/' + encodeURIComponent(template.id), {
+          method: 'DELETE', headers: { Authorization: 'Bearer ' + studioPrivateJar.token }
+        });
+        await exitStudioPrivateJar();
+      }]);
+    }
+    for (const [label, action] of templateActions) {
       if (template.builtIn && label === 'Xóa') continue;
       const button = document.createElement('button');
       button.type = 'button';
@@ -422,7 +550,7 @@ async function refreshStudioJarTemplates() {
           showToast('', error.message);
         } finally {
           Array.from(actions.children).forEach(control => { control.disabled = false; });
-          if (label !== 'Mở để chỉnh') await refreshStudioJarTemplates();
+          if (label === 'Dùng trên OBS' || label === 'Xóa') await refreshStudioJarTemplates();
         }
       };
       actions.append(button);

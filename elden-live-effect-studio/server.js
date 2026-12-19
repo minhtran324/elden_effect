@@ -8,7 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { execFile, execFileSync, execSync, spawn } from 'child_process';
 import { promisify } from 'node:util';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import ffmpegPath from 'ffmpeg-static';
 import { OBS_RECONNECT_SCRIPT } from './public/builtin/obs/reconnect-script.js';
 import {
@@ -31,6 +31,8 @@ const launcherPort = launcherArg >= 0 ? Number(process.argv[launcherArg + 1]) : 
 const PORT = Number.isInteger(launcherPort) && launcherPort > 0 && launcherPort <= 65535 ? launcherPort : (process.env.PORT || 3000);
 const RULES_FILE = path.join(__dirname, 'rules.json');
 const JAR_CONFIG_FILE = path.join(__dirname, 'jar_config.json');
+const JAR_ACCESS_FILE = path.join(__dirname, 'runtime', 'jar-access.json');
+const GIFT_BUBBLES_FILE = path.join(__dirname, 'runtime', 'gift-bubbles.json');
 const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads', 'videos');
 const SOUND_DIR = path.join(__dirname, 'public', 'uploads', 'audio');
 const SOUND_LIBRARY_FILE = path.join(__dirname, 'soundboard.json');
@@ -353,15 +355,136 @@ try { importBundledJarLibrary(loadJarStickers()); } catch (error) {
   console.error('Lỗi nạp thư viện hũ và sticker:', error.message);
 }
 
+const SHARED_JAR_ROOM = 'jar:shared';
+
 function saveAndPublishJarConfig(config) {
   if (!saveJarConfig(config)) return false;
   jarConfig = config;
-  io.emit('jar_config_updated', config);
+  io.to(SHARED_JAR_ROOM).emit('jar_config_updated', config);
   return true;
 }
 
 // Session data survives Browser Source reloads and is rebuilt only when Studio starts.
-const jarSession = { id: randomUUID(), sequence: 0, coins: 0, gifts: new Map(), checkpoints: new Map() };
+function createJarSession() {
+  return { id: randomUUID(), sequence: 0, coins: 0, gifts: new Map(), checkpoints: new Map(), bubbleTotals: new Map() };
+}
+
+const jarSession = createJarSession();
+const privateJarSessions = new Map();
+const jarEditors = new Map();
+const jarPinAttempts = new Map();
+const deriveJarPin = promisify(scrypt);
+const JAR_PIN_OPTIONS = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
+let pinChangeInProgress = false;
+let activePinChecks = 0;
+let jarAccess = new Map();
+if (fs.existsSync(JAR_ACCESS_FILE)) {
+  // Stop startup on a damaged access file instead of exposing the locked templates.
+  const records = JSON.parse(fs.readFileSync(JAR_ACCESS_FILE, 'utf8'));
+  if (!records || typeof records !== 'object' || Array.isArray(records)) throw new Error('Cấu hình mã hũ bị lỗi.');
+  jarAccess = new Map(Object.entries(records));
+  for (const record of jarAccess.values()) {
+    if (!record || !/^[a-f0-9]{32}$/.test(record.salt) || !/^[a-f0-9]{64}$/.test(record.hash) ||
+        !/^[a-f0-9]{64}$/.test(record.viewerKey) || !record.config || !Array.isArray(record.originalArtwork)) {
+      throw new Error('Cấu hình mã hũ bị lỗi.');
+    }
+  }
+}
+
+function writeJarAccess(id, value) {
+  const next = new Map(jarAccess);
+  if (value) next.set(id, value);
+  else next.delete(id);
+  fs.mkdirSync(path.dirname(JAR_ACCESS_FILE), { recursive: true });
+  writeLocalJson(JAR_ACCESS_FILE, Object.fromEntries(next));
+  jarAccess = next;
+}
+
+const privateJarRoom = id => 'jar:private:' + id;
+const bearerToken = req => /^Bearer ([a-f0-9]{64})$/.exec(req.get('authorization') || '')?.[1];
+
+function jarEditorAccess(id, token) {
+  const grant = jarEditors.get(token);
+  return grant?.id === id && grant.expires > Date.now() && grant.salt === jarAccess.get(id)?.salt;
+}
+
+function jarViewerAccess(id, token) {
+  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token) && jarAccess.get(id)?.viewerKey === token;
+}
+
+function newJarEditor(id) {
+  const record = jarAccess.get(id);
+  const now = Date.now();
+  for (const [token, grant] of jarEditors) {
+    if (grant.expires <= now || grant.salt !== jarAccess.get(grant.id)?.salt) jarEditors.delete(token);
+  }
+  const token = randomBytes(32).toString('hex');
+  jarEditors.set(token, { id, salt: record.salt, expires: now + 8 * 60 * 60 * 1000 });
+  return { token, viewerKey: record.viewerKey, config: record.config };
+}
+
+function jarScope(id) {
+  if (!id) return { config: jarConfig, session: jarSession, room: SHARED_JAR_ROOM };
+  if (!privateJarSessions.has(id)) privateJarSessions.set(id, createJarSession());
+  return { id, config: jarAccess.get(id).config, session: privateJarSessions.get(id), room: privateJarRoom(id) };
+}
+
+function authorizeJarRequest(req, res, next) {
+  const id = req.query.jar;
+  const token = bearerToken(req);
+  if (id === undefined && token) {
+    return res.status(400).json({ success: false, error: 'Hãy chọn đúng hũ cho quyền truy cập này.' });
+  }
+  if (id !== undefined && (typeof id !== 'string' || !id ||
+      (!jarEditorAccess(id, token) && !(['GET', 'HEAD'].includes(req.method) && jarViewerAccess(id, token))))) {
+    return res.status(403).json({ success: false, error: 'Hãy mở khóa đúng hũ bằng mã 8 chữ số.' });
+  }
+  req.jarScope = jarScope(id);
+  next();
+}
+
+function protectedJarArtwork(config, permittedId) {
+  const rear = config.customJarImage || (config.style === 'christmas_tree' ? CHRISTMAS_TREE_TEMPLATE.imageUrl :
+    config.style === 'fishbowl' ? FISHBOWL_SKIN.customJarImage : '');
+  const sources = new Set();
+  for (const url of [rear, config.frontOverlayImage]) {
+    if (typeof url !== 'string' || !url) continue;
+    try { sources.add(decodeURIComponent(new URL(url, 'http://localhost').pathname)); } catch (_) {}
+  }
+  for (const [id, record] of jarAccess) {
+    if (id === permittedId) continue;
+    if ([...record.originalArtwork, record.config.customJarImage, record.config.frontOverlayImage].some(url => sources.has(url))) return true;
+  }
+  return false;
+}
+
+function detachLockedJarFromSharedSource() {
+  if (!protectedJarArtwork(jarConfig)) return;
+  const fallback = {
+    ...jarConfig, style: 'mason', customJarImage: '', frontOverlayImage: '', jarAspect: 'vertical',
+    hitbox: { shape: 'mason' }, jarPadding: { top: 0, bottom: 0, left: 0, right: 0 },
+    stickers: [], decorImage: '', decorText: ''
+  };
+  if (!saveAndPublishJarConfig(fallback)) {
+    jarConfig = fallback;
+    io.to(SHARED_JAR_ROOM).emit('jar_config_updated', fallback);
+  }
+}
+
+detachLockedJarFromSharedSource();
+
+function saveJarScopeConfig(scope, config) {
+  if (!scope.id) return saveAndPublishJarConfig(config);
+  try {
+    writeJarAccess(scope.id, { ...jarAccess.get(scope.id), config });
+  } catch (error) {
+    console.error('Lỗi lưu cài đặt hũ có mã:', error.message);
+    return false;
+  }
+  io.to(scope.room).emit('jar_config_updated', config);
+  return true;
+}
+
 const jarInventories = new Map();
 const JAR_INVENTORY_ROOM = 'jar_inventory_watchers';
 let jarInventoryTimer;
@@ -391,17 +514,69 @@ function scheduleJarInventory() {
   }, 80);
 }
 
-function nextJarSessionEvent() {
-  return { sessionId: jarSession.id, sequence: ++jarSession.sequence };
+function nextJarSessionEvent(session) {
+  return { sessionId: session.id, sequence: ++session.sequence };
 }
 
+const giftBubblesRoom = room => room + ':bubbles';
+let giftBubbles = { enabled: false, placement: 'top-right', size: 'normal', bubbles: [] };
+try {
+  if (fs.existsSync(GIFT_BUBBLES_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(GIFT_BUBBLES_FILE, 'utf8'));
+    if (Array.isArray(saved.bubbles)) giftBubbles = saved;
+  }
+} catch (error) {
+  console.error('Lỗi đọc cấu hình bong bóng quà:', error.message);
+}
+let giftBubblesRevision = 0;
+function giftBubblesSnapshot(session = jarSession) {
+  return { config: giftBubbles, sessionId: session.id, revision: giftBubblesRevision, totals: [...session.bubbleTotals] };
+}
+
+function updateGiftBubbleTotals(scope, giftId, count, playSound) {
+  if (!giftBubbles.enabled || !giftId) return;
+  const { bubbleTotals } = scope.session;
+  const updates = [];
+  const sounds = new Set();
+  for (const bubble of giftBubbles.bubbles) {
+    const beatMode = bubble.mode === 'beat';
+    const rule = beatMode ? bubble.rules.find(rule => rule.giftId === giftId) : bubble.rules[0];
+    if (rule?.giftId !== giftId) continue;
+    const total = (bubbleTotals.get(bubble.id) || 0) + count * (beatMode ? rule.delta : 1);
+    const bounded = Math.max(-Number.MAX_SAFE_INTEGER, Math.min(Number.MAX_SAFE_INTEGER, total));
+    bubbleTotals.set(bubble.id, bounded);
+    updates.push([bubble.id, bounded]);
+    if (playSound && rule.sound) sounds.add(rule.sound);
+  }
+  if (updates.length) {
+    io.to(giftBubblesRoom(scope.room)).emit('gift_bubbles_update', { revision: giftBubblesRevision, totals: updates, sounds: [...sounds] });
+  }
+}
+
+io.use((socket, next) => {
+  const { jar, key } = socket.handshake.auth || {};
+  if (jar !== undefined && (typeof jar !== 'string' || !jarViewerAccess(jar, key))) {
+    return next(new Error('Link OBS của hũ không còn hiệu lực.'));
+  }
+  socket.data.privateJarId = jar;
+  next();
+});
+
 io.on('connection', socket => {
+  const scope = jarScope(socket.data.privateJarId);
+  const { session, room } = scope;
+  socket.join(room);
+  socket.on('gift_bubbles_watch', () => {
+    socket.join(giftBubblesRoom(room));
+    socket.emit('gift_bubbles_state', giftBubblesSnapshot(session));
+  });
   socket.on('jar_watch_inventory', () => {
+    if (scope.id) return;
     socket.join(JAR_INVENTORY_ROOM);
     socket.emit('jar_inventory_updated', getJarInventory());
   });
   socket.on('jar_report_inventory', inventory => {
-    if (!Array.isArray(inventory)) return;
+    if (scope.id || !Array.isArray(inventory)) return;
     jarInventories.set(socket.id, inventory.filter(gift => isGiftKey(gift?.key) &&
       Number.isSafeInteger(gift.queued) && gift.queued > 0));
     scheduleJarInventory();
@@ -410,22 +585,22 @@ io.on('connection', socket => {
     if (typeof respond !== 'function' || !['obs', 'preview'].includes(view)) return;
     socket.data.jarView = view;
     respond({
-      sessionId: jarSession.id, sequence: jarSession.sequence, coins: jarSession.coins,
-      gifts: [...jarSession.gifts.values()], positions: jarSession.checkpoints.get(view)
+      sessionId: session.id, sequence: session.sequence, coins: session.coins,
+      gifts: [...session.gifts.values()], positions: session.checkpoints.get(view)
     });
   });
   socket.on('jar_checkpoint', snapshot => {
     const view = socket.data.jarView;
-    if (!view || snapshot?.sessionId !== jarSession.id || snapshot.sequence !== jarSession.sequence ||
+    if (!view || snapshot?.sessionId !== session.id || snapshot.sequence !== session.sequence ||
         !Array.isArray(snapshot.positions) || snapshot.positions.length > 1800) return;
     const latestStart = Date.now() + 10_000;
     const positions = snapshot.positions.filter(item =>
-      Array.isArray(item) && jarSession.gifts.has(item[0]) &&
+      Array.isArray(item) && session.gifts.has(item[0]) &&
       (item.length === 5 || (item.length === 7 && Number.isInteger(item[5]) &&
         item[5] >= 0 && item[5] < 256 && Number.isFinite(item[6]) && item[6] >= 0 && item[6] <= latestStart)) &&
       item.slice(1, 4).every(Number.isFinite) && typeof item[4] === 'boolean' &&
       item[1] >= 0 && item[1] <= 1 && item[2] >= 0 && item[2] <= 1);
-    jarSession.checkpoints.set(view, positions);
+    session.checkpoints.set(view, positions);
   });
   socket.on('disconnect', () => {
     if (jarInventories.delete(socket.id)) scheduleJarInventory();
@@ -537,6 +712,9 @@ const soundFormats = new Map([
 ]);
 const soundStaging = path.join(SOUND_DIR, '.pending');
 const receiveSound = multer({ dest: soundStaging, limits: { fileSize: 25 * 1024 * 1024, fields: 1 } }).single('audio');
+const bubbleMediaFormats = new Map([...soundFormats, ['.mp4', 'mov'], ['.mov', 'mov'], ['.m4v', 'mov'], ['.mkv', 'matroska']]);
+const receiveBubbleMedia = multer({ dest: soundStaging, limits: { fileSize: 100 * 1024 * 1024, fields: 0 } }).single('media');
+const bubbleSoundName = /^\/uploads\/audio\/(bubble_[a-f\d-]{36}\.mp3)$/;
 
 function readSounds() {
   if (!fs.existsSync(SOUND_LIBRARY_FILE)) return [];
@@ -555,6 +733,29 @@ function deleteSoundFile(file) {
     console.warn('Không dọn được tệp âm thanh:', error.message);
   }
 }
+
+app.post('/api/jar/bubbles/audio', (req, res) => receiveBubbleMedia(req, res, async error => {
+  if (error?.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Tệp vượt quá 100 MB.' });
+  if (error || !req.file) return res.status(400).json({ error: 'Hãy chọn một tệp âm thanh hoặc video.' });
+  const name = `bubble_${randomUUID()}.mp3`;
+  const encoded = path.join(soundStaging, name);
+  try {
+    const format = bubbleMediaFormats.get(path.extname(req.file.originalname).toLowerCase());
+    if (!format) return res.status(415).json({ error: 'Định dạng này chưa được hỗ trợ. Hãy chọn MP3, WAV, M4A, MP4, MOV hoặc WebM.' });
+    await executeFFmpeg(ffmpegPath, [
+      '-nostdin', '-loglevel', 'error', '-xerror', '-protocol_whitelist', 'file,pipe',
+      '-f', format, '-i', req.file.path, '-map', '0:a:0', '-map_metadata', '-1',
+      '-vn', '-c:a', 'libmp3lame', '-q:a', '4', '-abort_on', 'empty_output', encoded
+    ], { windowsHide: true, timeout: 60_000 });
+    fs.renameSync(encoded, path.join(SOUND_DIR, name));
+    res.status(201).json({ sound: `/uploads/audio/${name}` });
+  } catch {
+    res.status(422).json({ error: 'Không lấy được âm thanh. Hãy chọn tệp có tiếng và thử lại.' });
+  } finally {
+    deleteSoundFile(req.file.path);
+    deleteSoundFile(encoded);
+  }
+}));
 
 function importBundledSounds() {
   if (!fs.existsSync(BUNDLED_SOUND_LIBRARY)) return;
@@ -1005,17 +1206,27 @@ function isRuleMatchingGift(rule, parsed) {
   return false;
 }
 
-function sendGiftToJar(parsed, count, runAction = true, autoShakeCoins) {
+function sendGiftToJar(parsed, count, runAction = true, previousComboCount = null, live = false) {
   const found = findJarGift(parsed.giftId, parsed.giftName);
-  publishJarGift({
+  const gift = {
     giftId: parsed.giftId || found?.id || '',
     inventoryName: found?.name || parsed.giftName,
     giftName: parsed.giftName,
     diamondCount: parsed.diamondCount,
     count,
-    iconUrl: parsed.iconUrl || found?.iconUrl,
-    autoShakeCoins
-  }, runAction);
+    iconUrl: parsed.iconUrl || found?.iconUrl
+  };
+  for (const id of [undefined, ...(live ? jarAccess.keys() : [])]) {
+    const scope = jarScope(id);
+    let autoShakeCoins;
+    if (previousComboCount !== null) {
+      const threshold = Number(scope.config.shakeThreshold);
+      const before = previousComboCount * parsed.diamondCount;
+      const cumulative = (previousComboCount + count) * parsed.diamondCount;
+      autoShakeCoins = before < threshold && cumulative >= threshold ? cumulative : 0;
+    }
+    publishJarGift({ ...gift, autoShakeCoins }, runAction, scope);
+  }
 }
 
 const liveJarCombos = new Map();
@@ -1036,7 +1247,7 @@ function handleLiveGift(data, roomId = '') {
     liveGiftMessages.set(key, now);
   }
   if (!parsed.isComboGift) {
-    handleGift(parsed);
+    handleGift(parsed, true, true);
     return;
   }
 
@@ -1054,10 +1265,7 @@ function handleLiveGift(data, roomId = '') {
   const sent = previous?.sent || 0;
   const delta = rawCount - sent;
   if (delta > 0) {
-    const threshold = Number(jarConfig.shakeThreshold);
-    const cumulativeCoins = rawCount * parsed.diamondCount;
-    const shakeCoins = sent * parsed.diamondCount < threshold && cumulativeCoins >= threshold ? cumulativeCoins : 0;
-    sendGiftToJar(parsed, delta, sent === 0, shakeCoins);
+    sendGiftToJar(parsed, delta, sent === 0, sent, true);
   }
   const finished = Boolean(previous?.finished || parsed.isComboFinished);
   liveJarCombos.delete(key);
@@ -1068,13 +1276,13 @@ function handleLiveGift(data, roomId = '') {
 }
 
 // ---------- THUẬT TOÁN XỬ LÝ QUÀ & TỈ LỆ TRÚNG/XỊT ----------
-function handleGift(giftData, includeJar = true) {
+function handleGift(giftData, includeJar = true, live = false) {
   const parsed = parseGiftPayload(giftData);
   if (!parsed) return;
 
   const { sender, nickname, giftName, rawGiftName, localizedName, diamondCount, repeatCount, avatar, iconUrl, giftId } = parsed;
   const coins = diamondCount * repeatCount;
-  if (includeJar) sendGiftToJar(parsed, repeatCount);
+  if (includeJar) sendGiftToJar(parsed, repeatCount, true, null, live);
 
   // Tên quà hiển thị đầy đủ, rõ ràng cho streamer xem trong nhật ký
   const displayGiftName = (localizedName && rawGiftName && localizedName.toLowerCase() !== rawGiftName.toLowerCase())
@@ -1939,13 +2147,97 @@ app.get('/api/tiktok/gifts', async (req, res) => {
 
 app.get('/api/tiktok/status', (req, res) => res.json(currentLiveStatus));
 
+function normalizeGiftBubbles(input) {
+  if (!input || typeof input.enabled !== 'boolean' ||
+      !['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'].includes(input.placement) ||
+      !['small', 'normal', 'large'].includes(input.size) || !Array.isArray(input.bubbles) || input.bubbles.length > 12) {
+    throw new Error('Cấu hình bong bóng không hợp lệ. Có thể tạo tối đa 12 bong bóng.');
+  }
+  const gifts = new Map([
+    ...giftBubbles.bubbles.flatMap(bubble => bubble.rules.map(rule => [rule.giftId, rule])),
+    ...liveGiftsCache.map(gift => [String(gift.id), gift])
+  ]);
+  const ids = new Set();
+  const bubbles = input.bubbles.map(bubble => {
+    const { id, mode, color } = bubble || {};
+    const text = typeof bubble?.text === 'string' ? bubble.text.trim() : '';
+    if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id) || ids.has(id) ||
+        !['count', 'beat'].includes(mode) || typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color) ||
+        text.length > 100 || (mode === 'beat' && !text) ||
+        !Array.isArray(bubble.rules) || !bubble.rules.length || bubble.rules.length > 8) {
+      throw new Error('Kiểm tra nội dung, màu chữ và danh sách quà. Chế độ beat cần câu yêu cầu.');
+    }
+    ids.add(id);
+    const selected = new Set();
+    const rules = bubble.rules.map(rule => {
+      const { giftId, delta, sound } = rule || {};
+      const gift = gifts.get(giftId);
+      if (!gift || selected.has(giftId) || !Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 999) {
+        throw new Error('Mỗi quà chỉ chọn một lần trong một bong bóng. Số beat phải từ −999 đến +999 và khác 0.');
+      }
+      if (sound !== '') {
+        const match = typeof sound === 'string' && bubbleSoundName.exec(sound);
+        if (!match || !fs.existsSync(path.join(SOUND_DIR, match[1]))) throw new Error('Tệp âm thanh đã chọn không còn trên máy.');
+      }
+      selected.add(giftId);
+      return { giftId, name: gift.name, iconUrl: gift.iconUrl, icon: gift.icon, delta, sound };
+    });
+    return { id, mode, color, text, rules };
+  });
+  return { enabled: input.enabled, placement: input.placement, size: input.size, bubbles };
+}
+
+app.get('/api/jar/bubbles', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(giftBubblesSnapshot());
+});
+
+app.put('/api/jar/bubbles', (req, res) => {
+  if (req.body?.sessionId !== jarSession.id || req.body?.revision !== giftBubblesRevision) {
+    return res.status(409).json({ error: 'Cấu hình vừa đổi ở cửa sổ khác. Tải lại cấu hình trước khi lưu.' });
+  }
+  let next;
+  try { next = normalizeGiftBubbles(req.body.config); } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+  try {
+    fs.mkdirSync(path.dirname(GIFT_BUBBLES_FILE), { recursive: true });
+    writeLocalJson(GIFT_BUBBLES_FILE, next);
+  } catch (error) {
+    console.error('Lỗi lưu cấu hình bong bóng quà:', error.message);
+    return res.status(500).json({ error: 'Không lưu được cấu hình bong bóng.' });
+  }
+  for (const old of giftBubbles.bubbles) {
+    const bubble = next.bubbles.find(bubble => bubble.id === old.id);
+    if (!bubble || bubble.mode !== old.mode || (bubble.mode === 'count' && bubble.rules[0].giftId !== old.rules[0].giftId)) {
+      jarSession.bubbleTotals.delete(old.id);
+      for (const session of privateJarSessions.values()) session.bubbleTotals.delete(old.id);
+    }
+  }
+  giftBubbles = next;
+  giftBubblesRevision++;
+  const snapshot = giftBubblesSnapshot();
+  io.to(giftBubblesRoom(SHARED_JAR_ROOM)).emit('gift_bubbles_state', snapshot);
+  for (const [id, session] of privateJarSessions) {
+    io.to(giftBubblesRoom(privateJarRoom(id))).emit('gift_bubbles_state', giftBubblesSnapshot(session));
+  }
+  res.json(snapshot);
+});
+
+app.post('/api/jar/bubbles/reset', authorizeJarRequest, (req, res) => {
+  const { session, room } = req.jarScope;
+  session.bubbleTotals.clear();
+  const snapshot = giftBubblesSnapshot(session);
+  io.to(giftBubblesRoom(room)).emit('gift_bubbles_state', snapshot);
+  res.json(snapshot);
+});
+
 // ==========================================
 // API QUẢN LÝ HŨ QUÀ RƠI VẬT LÝ (PHYSICS JAR)
 // ==========================================
 
 // 1. Lấy cấu hình hũ
-app.get('/api/jar/config', (req, res) => {
-  res.json({ success: true, config: jarConfig, actions: [...JAR_ACTIONS], supportsJarLayers: true });
+app.get('/api/jar/config', authorizeJarRequest, (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ success: true, config: req.jarScope.config, actions: [...JAR_ACTIONS], supportsJarLayers: true });
 });
 
 function discardJarUploads(files) {
@@ -1999,13 +2291,14 @@ const receiveJarConfigLayers = receiveJarArtwork(decorUpload.fields([
   { name: 'jarRear', maxCount: 1 }, { name: 'jarFront', maxCount: 1 }
 ]));
 
-app.post('/api/jar/config', (req, res, next) => {
+app.post('/api/jar/config', authorizeJarRequest, (req, res, next) => {
   if (req.is('multipart/form-data')) return receiveJarConfigLayers(req, res, next);
   next();
 }, async (req, res) => {
   const files = req.files || {};
   const rear = files.jarRear?.[0];
   const front = files.jarFront?.[0];
+  let scope = req.jarScope;
   let patch = req.body;
   try {
     if (req.files) patch = JSON.parse(req.body.config ?? 'null');
@@ -2017,7 +2310,7 @@ app.post('/api/jar/config', (req, res, next) => {
       throw new Error('Tốc độ rơi quà phải từ 0,1× đến 2,5×');
     }
     if (front || rear) {
-      const rearPath = rear?.path || findStoredJarArtwork(patch.customJarImage ?? jarConfig.customJarImage);
+      const rearPath = rear?.path || findStoredJarArtwork(patch.customJarImage ?? scope.config.customJarImage);
       if (front && !rearPath) throw new Error('Hãy nhập ảnh mặt sau PNG hoặc WebP trước.');
       await validateJarArtworkPair(rearPath, front?.path);
       if (rear) patch.customJarImage = '/uploads/decor/' + rear.filename;
@@ -2027,74 +2320,88 @@ app.post('/api/jar/config', (req, res, next) => {
     discardJarUploads(files);
     return res.status(400).json({ success: false, error: error.message });
   }
-  const nextConfig = { ...jarConfig, ...patch };
-  if (!saveAndPublishJarConfig(nextConfig)) {
+  if (scope.id && !jarEditorAccess(scope.id, bearerToken(req))) {
+    discardJarUploads(files);
+    return res.status(403).json({ success: false, error: 'Phiên chỉnh sửa đã hết hiệu lực. Hãy mở khóa lại hũ.' });
+  }
+  scope = jarScope(scope.id);
+  const nextConfig = { ...scope.config, ...patch };
+  if (protectedJarArtwork(nextConfig, scope.id)) {
+    discardJarUploads(files);
+    return res.status(403).json({ success: false, error: 'Mẫu này đã có mã riêng. Hãy mở khóa trong Thư viện mẫu hũ.' });
+  }
+  if (!saveJarScopeConfig(scope, nextConfig)) {
     discardJarUploads(files);
     return res.status(500).json({ success: false, error: 'Không lưu được cài đặt hũ' });
   }
   addLog('info', 'Đã lưu cài đặt Hũ Quà Rơi Vật Lý');
-  res.json({ success: true, config: jarConfig });
+  res.json({ success: true, config: nextConfig });
 });
 
-app.post('/api/jar/gift-size', (req, res) => {
+app.post('/api/jar/gift-size', authorizeJarRequest, (req, res) => {
   const { giftKey, giftName, radius } = req.body || {};
   const name = typeof giftName === 'string' ? giftName.trim().slice(0, 160) : '';
   if (!isGiftKey(giftKey) || (radius !== null && (!name || !Number.isInteger(radius) || radius < 5 || radius > 90))) {
     return res.status(400).json({ success: false, error: 'Chọn quà và nhập bán kính từ 5 đến 90 px.' });
   }
-  const giftSizeOverrides = { ...jarConfig.giftSizeOverrides };
+  const scope = req.jarScope;
+  const giftSizeOverrides = { ...scope.config.giftSizeOverrides };
   if (radius === null) delete giftSizeOverrides[giftKey];
   else giftSizeOverrides[giftKey] = { name, radius };
-  if (!saveAndPublishJarConfig({ ...jarConfig, giftSizeOverrides })) {
+  const config = { ...scope.config, giftSizeOverrides };
+  if (!saveJarScopeConfig(scope, config)) {
     return res.status(500).json({ success: false, error: 'Không lưu được kích thước quà.' });
   }
-  res.json({ success: true, config: jarConfig });
+  res.json({ success: true, config });
 });
 
-app.post('/api/jar/gift-action', (req, res) => {
+app.post('/api/jar/gift-action', authorizeJarRequest, (req, res) => {
   const { giftKey, giftName, action } = req.body || {};
   if (!isGiftKey(giftKey) || (action !== '' && !JAR_GIFT_ACTIONS.has(action))) {
     return res.status(400).json({ success: false, error: 'Loại quà hoặc thao tác không hợp lệ' });
   }
-  const giftActions = { ...jarConfig.giftActions };
+  const scope = req.jarScope;
+  const giftActions = { ...scope.config.giftActions };
   if (action === '') delete giftActions[giftKey];
   else {
     const name = typeof giftName === 'string' ? giftName.trim().slice(0, 160) : '';
     if (!name) return res.status(400).json({ success: false, error: 'Chọn loại quà trước khi lưu' });
     giftActions[giftKey] = { name, action };
   }
-  if (!saveAndPublishJarConfig({ ...jarConfig, giftActions })) {
+  const config = { ...scope.config, giftActions };
+  if (!saveJarScopeConfig(scope, config)) {
     return res.status(500).json({ success: false, error: 'Không lưu được thao tác theo quà' });
   }
-  res.json({ success: true, config: jarConfig });
+  res.json({ success: true, config });
 });
 
 // 3. Kích hoạt hành động tương tác (Lắc, Nứt, Lật, Nổ, Dọn, Reset)
-app.post('/api/jar/action', (req, res) => {
+app.post('/api/jar/action', authorizeJarRequest, (req, res) => {
   const { action, intensity, giftKey } = req.body || {};
+  const { config, session, room } = req.jarScope;
   if (!JAR_ACTIONS.has(action)) return res.status(400).json({ success: false, error: 'Thao tác hũ không hợp lệ' });
-  if (!jarConfig.enabled) return res.status(409).json({ success: false, error: 'Bật hũ trước khi gửi thao tác' });
+  if (!config.enabled) return res.status(409).json({ success: false, error: 'Bật hũ trước khi gửi thao tác' });
   if (action === 'remove_gift_type' && !isGiftKey(giftKey)) {
     return res.status(400).json({ success: false, error: 'Loại quà không hợp lệ' });
   }
   // Persistent session actions also affect OBS sources that are closed.
   let sessionEvent = {};
   if (action === 'clear') {
-    jarSession.gifts.clear();
-    jarSession.checkpoints.clear();
-    sessionEvent = nextJarSessionEvent();
+    session.gifts.clear();
+    session.checkpoints.clear();
+    sessionEvent = nextJarSessionEvent(session);
   } else if (action === 'remove_gift_type') {
-    jarSession.gifts.delete(giftKey);
-    for (const [view, positions] of jarSession.checkpoints) {
-      jarSession.checkpoints.set(view, positions.filter(item => item[0] !== giftKey));
+    session.gifts.delete(giftKey);
+    for (const [view, positions] of session.checkpoints) {
+      session.checkpoints.set(view, positions.filter(item => item[0] !== giftKey));
     }
-    sessionEvent = nextJarSessionEvent();
+    sessionEvent = nextJarSessionEvent(session);
   } else if (action === 'reset') {
-    jarSession.coins = 0;
-    sessionEvent = nextJarSessionEvent();
+    session.coins = 0;
+    sessionEvent = nextJarSessionEvent(session);
   }
-  if (sessionEvent.sessionId) scheduleJarInventory();
-  io.emit('jar_action', { ...sessionEvent, action, intensity: Math.max(0.1, Math.min(2, Number(intensity) || 1)), giftKey });
+  if (session === jarSession && sessionEvent.sessionId) scheduleJarInventory();
+  io.to(room).emit('jar_action', { ...sessionEvent, action, intensity: Math.max(0.1, Math.min(2, Number(intensity) || 1)), giftKey });
   addLog('info', `Kích hoạt hiệu ứng hũ: [${action.toUpperCase()}]`);
   res.json({ success: true, action });
 });
@@ -2105,36 +2412,38 @@ function findJarGift(giftId, giftName) {
     (giftName && liveGiftsCache.find(gift => matchGiftName(gift.name, giftName)));
 }
 
-function publishJarGift({ sender, avatar, ...gift }, runAction = true) {
+function publishJarGift({ sender, avatar, ...gift }, runAction, scope) {
+  const { config, session, room } = scope;
   const count = Math.max(1, Math.trunc(Number(gift.count)) || 1);
   const unitCoins = Math.max(1, Math.trunc(Number(gift.diamondCount ?? gift.coins)) || 1);
   if (!Number.isSafeInteger(count) || !Number.isSafeInteger(unitCoins)) return;
   const id = String(gift.giftId ?? '').trim().slice(0, 180);
   const name = String(gift.inventoryName || gift.giftName || 'Quà tặng').trim().slice(0, 160) || 'Quà tặng';
   const giftKey = id && id !== 'custom' ? 'id:' + id : 'name:' + name.normalize('NFC').toLocaleLowerCase('vi');
-  const action = runAction ? jarConfig.giftActions?.[giftKey]?.action : undefined;
+  const action = runAction ? config.giftActions?.[giftKey]?.action : undefined;
   if (action === 'clear') {
-    jarSession.gifts.clear();
-    jarSession.checkpoints.clear();
+    session.gifts.clear();
+    session.checkpoints.clear();
   } else if (action === 'reset') {
-    jarSession.coins = 0;
+    session.coins = 0;
   }
   const retained = {
     giftKey, inventoryName: name, giftName: gift.giftName || name, iconUrl: gift.iconUrl,
-    diamondCount: unitCoins, count: (jarSession.gifts.get(giftKey)?.count || 0) + count
+    diamondCount: unitCoins, count: (session.gifts.get(giftKey)?.count || 0) + count
   };
-  jarSession.gifts.set(giftKey, retained);
-  jarSession.coins += count * unitCoins;
-  io.emit('jar_drop_gift', {
+  session.gifts.set(giftKey, retained);
+  session.coins += count * unitCoins;
+  io.to(room).emit('jar_drop_gift', {
     ...retained, count, autoShakeCoins: gift.autoShakeCoins,
-    ...nextJarSessionEvent(), jarAction: JAR_GIFT_ACTIONS.has(action) ? action : undefined
+    ...nextJarSessionEvent(session), jarAction: JAR_GIFT_ACTIONS.has(action) ? action : undefined
   });
-  scheduleJarInventory();
+  updateGiftBubbleTotals(scope, id === 'custom' ? '' : id, count, runAction);
+  if (session === jarSession) scheduleJarInventory();
 }
 
 // 4. Bắn test quà rơi vào hũ
-app.post('/api/jar/drop', (req, res) => {
-  if (!jarConfig.enabled) return res.status(409).json({ success: false, error: 'Bật hũ trước khi thả thử' });
+app.post('/api/jar/drop', authorizeJarRequest, (req, res) => {
+  if (!req.jarScope.config.enabled) return res.status(409).json({ success: false, error: 'Bật hũ trước khi thả thử' });
   const { giftId, giftName, coins, count, sender, avatar, iconUrl } = req.body || {};
   const resolvedId = giftId === 'custom' ? '' : giftId;
   const found = findJarGift(resolvedId, giftName);
@@ -2150,7 +2459,7 @@ app.post('/api/jar/drop', (req, res) => {
     iconUrl: iconUrl || found?.iconUrl
   };
 
-  publishJarGift(dropData);
+  publishJarGift(dropData, true, req.jarScope);
   addLog('gift', `[TEST HŨ] Đã bắn ${dropData.count}x ${dropData.giftName} (${dropData.coins} xu) vào hũ`);
   res.json({ success: true, dropped: dropData });
 });
@@ -2178,7 +2487,7 @@ app.post('/api/jar/upload-decor', decorUpload.single('decor'), (req, res) => {
     const nextConfig = { ...jarConfig, decorImage: fileUrl };
     if (!saveJarConfig(nextConfig)) return res.status(500).json({ success: false, error: 'Không lưu được ảnh trang trí' });
     jarConfig = nextConfig;
-    io.emit('jar_config_updated', jarConfig);
+    io.to(SHARED_JAR_ROOM).emit('jar_config_updated', jarConfig);
   }
   addLog('info', `Đã tải ảnh trang trí hũ: ${req.file.originalname}`);
   res.json({ success: true, fileUrl, fileName: req.file.originalname });
@@ -2214,18 +2523,19 @@ app.get('/api/jar/decor-list', (req, res) => {
 // --- API QUẢN LÝ THƯ VIỆN MẪU HŨ (JAR TEMPLATES) ---
 // 1. Lấy danh sách mẫu hũ đã lưu
 app.get('/api/jar/templates', (req, res) => {
-  const templates = [CHRISTMAS_TREE_TEMPLATE, ...loadJarTemplates()].map(template => ({
-    ...template,
-    isActive: template.imageUrl === jarConfig.customJarImage && getJarTemplateFront(template) === (jarConfig.frontOverlayImage || '')
-  }));
-  res.json({ success: true, templates });
+  const templates = [CHRISTMAS_TREE_TEMPLATE, ...loadJarTemplates()].map(template => {
+    if (jarAccess.has(template.id)) return { id: template.id, name: template.name, builtIn: template.builtIn, locked: true };
+    return { ...template, isActive: template.imageUrl === jarConfig.customJarImage &&
+      getJarTemplateFront(template) === (jarConfig.frontOverlayImage || '') };
+  });
+  res.set('Cache-Control', 'no-store').json({ success: true, templates });
 });
 
 function getJarTemplateFront(template) {
   return template.frontImageUrl || template.stateData?.design?.frontOverlayImage || '';
 }
 
-function jarConfigForTemplate(template) {
+function jarConfigForTemplate(template, baseConfig = jarConfig) {
   const design = template.stateData?.design;
   const tree = design?.style === 'christmas_tree';
   const fields = ['hitbox', 'hideDefaultJarOnCustom', 'shimmerRimEffect', 'shimmerRimSpeed', 'shimmerSparkles', 'clipGiftsToJar', 'glassRealism', 'stickers', 'decorImage', 'decorText'];
@@ -2234,11 +2544,111 @@ function jarConfigForTemplate(template) {
     ? Object.fromEntries(fields.filter(field => Object.hasOwn(design, field)).map(field => [field, design[field]]))
     : {};
   return {
-    ...jarConfig, style: tree ? 'christmas_tree' : 'custom_image', customJarImage: template.imageUrl, frontOverlayImage: getJarTemplateFront(template),
+    ...baseConfig, style: tree ? 'christmas_tree' : 'custom_image', customJarImage: template.imageUrl, frontOverlayImage: getJarTemplateFront(template),
     jarAspect: template.aspect || 'vertical', jarPadding: template.padding || { top: 0, bottom: 0, left: 0, right: 0 },
     hideDefaultJarOnCustom: true, clipGiftsToJar: false, ...settings
   };
 }
+
+function studioJarTemplate(id) {
+  return id === CHRISTMAS_TREE_TEMPLATE.id ? CHRISTMAS_TREE_TEMPLATE : loadJarTemplates().find(template => template.id === id);
+}
+
+function localJarSetup(req) {
+  const host = req.get('host') || '';
+  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
+    /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host) &&
+    ['http://', 'https://'].some(protocol => req.get('origin') === protocol + host);
+}
+
+function validJarPin(pin) {
+  return typeof pin === 'string' && pin.length === 8 && /^[0-9]+$/.test(pin);
+}
+
+async function matchesJarPin(pin, record) {
+  const received = await deriveJarPin(pin, Buffer.from(record.salt, 'hex'), 32, JAR_PIN_OPTIONS);
+  return timingSafeEqual(received, Buffer.from(record.hash, 'hex'));
+}
+
+app.post('/api/jar/template/:id/unlock', async (req, res) => {
+  const { id } = req.params;
+  const record = jarAccess.get(id);
+  if (!record || !validJarPin(req.body?.pin)) {
+    return res.status(400).json({ success: false, error: 'Hãy chọn hũ đã khóa và nhập đúng 8 chữ số.' });
+  }
+  const now = Date.now();
+  for (const [key, entry] of jarPinAttempts) if (entry.until <= now) jarPinAttempts.delete(key);
+  const key = JSON.stringify([id, req.ip]);
+  const entry = jarPinAttempts.get(key) || { attempts: 0, until: now + 5 * 60 * 1000 };
+  if (entry.attempts >= 5 || activePinChecks >= 3) {
+    return res.status(429).json({ success: false, error: 'Có quá nhiều lần thử. Hãy chờ rồi nhập lại mã.' });
+  }
+  jarPinAttempts.set(key, entry);
+  entry.attempts++;
+  activePinChecks++;
+  try {
+    if (!await matchesJarPin(req.body.pin, record) || record.salt !== jarAccess.get(id)?.salt) {
+      return res.status(403).json({ success: false, error: 'Mã không đúng cho hũ này.' });
+    }
+    jarPinAttempts.delete(key);
+    return res.set('Cache-Control', 'no-store').json({ success: true, ...newJarEditor(id) });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: 'Không kiểm tra được mã hũ.' });
+  } finally {
+    activePinChecks--;
+  }
+});
+
+app.delete('/api/jar/template/:id/unlock', (req, res) => {
+  const token = bearerToken(req);
+  if (jarEditorAccess(req.params.id, token)) jarEditors.delete(token);
+  res.json({ success: true });
+});
+
+app.put('/api/jar/template/:id/pin', async (req, res) => {
+  const { id } = req.params;
+  const pin = req.body?.pin;
+  const record = jarAccess.get(id);
+  if (!(record ? jarEditorAccess(id, bearerToken(req)) : localJarSetup(req))) {
+    return res.status(403).json({ success: false, error: record ? 'Hãy mở khóa hũ trước khi đổi mã.' : 'Hãy đặt mã lần đầu trong Studio trên máy chủ.' });
+  }
+  const target = studioJarTemplate(id);
+  if (!target) return res.status(404).json({ success: false, error: 'Không tìm thấy mẫu hũ.' });
+  if (!validJarPin(pin)) return res.status(400).json({ success: false, error: 'Mã hũ phải có đúng 8 chữ số.' });
+  if (pinChangeInProgress) return res.status(409).json({ success: false, error: 'Studio đang lưu một mã khác. Hãy thử lại.' });
+  pinChangeInProgress = true;
+  try {
+    for (const [otherId, other] of jarAccess) {
+      if (otherId !== id && await matchesJarPin(pin, other)) {
+        return res.status(409).json({ success: false, error: 'Mã này đã dùng cho hũ khác. Hãy chọn mã riêng.' });
+      }
+    }
+    const salt = randomBytes(16);
+    const hash = await deriveJarPin(pin, salt, 32, JAR_PIN_OPTIONS);
+    if (!studioJarTemplate(id) || (record && !jarEditorAccess(id, bearerToken(req)))) {
+      return res.status(409).json({ success: false, error: 'Mẫu hoặc quyền chỉnh sửa vừa thay đổi. Hãy tải lại.' });
+    }
+    const active = target.imageUrl === jarConfig.customJarImage ||
+      (id === CHRISTMAS_TREE_TEMPLATE.id && jarConfig.style === 'christmas_tree' && !jarConfig.customJarImage);
+    const initialConfig = active ? jarConfig : jarConfigForTemplate(target, DEFAULT_JAR_CONFIG);
+    writeJarAccess(id, {
+      salt: salt.toString('hex'), hash: hash.toString('hex'), viewerKey: randomBytes(32).toString('hex'),
+      config: jarAccess.get(id)?.config ?? {
+        hitbox: { shape: 'sphere' }, glassRealism: true, shimmerRimEffect: true, shimmerRimSpeed: 1, shimmerSparkles: true,
+        ...initialConfig, enabled: true
+      },
+      originalArtwork: [target.imageUrl, getJarTemplateFront(target)].filter(Boolean)
+    });
+    detachLockedJarFromSharedSource();
+    io.in(privateJarRoom(id)).disconnectSockets();
+    return res.set('Cache-Control', 'no-store').json({ success: true, ...newJarEditor(id) });
+  } catch (error) {
+    console.error('Lỗi lưu mã hũ:', error.message);
+    return res.status(500).json({ success: false, error: 'Không lưu được mã hũ.' });
+  } finally {
+    pinChangeInProgress = false;
+  }
+});
 
 // 2. Lưu mẫu hũ mới vào thư viện
 const receiveJarTemplateLayers = receiveJarArtwork(templateUpload.fields([
@@ -2294,6 +2704,10 @@ app.post('/api/jar/save-template', receiveJarTemplateLayers, async (req, res) =>
       stateData
     };
 
+    if (protectedJarArtwork(jarConfigForTemplate(newTemplate))) {
+      discardJarUploads(files);
+      return res.status(403).json({ success: false, error: 'Ảnh này thuộc một hũ có mã riêng.' });
+    }
     tmpls.unshift(newTemplate);
     if (!saveJarTemplates(tmpls)) {
       discardJarUploads(files);
@@ -2321,25 +2735,38 @@ app.post('/api/jar/save-template', receiveJarTemplateLayers, async (req, res) =>
 // 3. Xoá mẫu hũ khỏi thư viện
 app.delete('/api/jar/template/:id', (req, res) => {
   const { id } = req.params;
-  let tmpls = loadJarTemplates();
+  if (jarAccess.has(id) && !jarEditorAccess(id, bearerToken(req))) {
+    return res.status(403).json({ success: false, error: 'Hãy mở khóa hũ trước khi xóa.' });
+  }
+  const tmpls = loadJarTemplates();
   const target = tmpls.find(t => t.id === id);
   if (!target) {
     return res.status(404).json({ success: false, error: 'Không tìm thấy mẫu hũ' });
   }
 
   if (jarConfig.customJarImage === target.imageUrl) {
-    const fallback = { ...jarConfig, ...FISHBOWL_SKIN, hitbox: { shape: 'sphere' } };
+    let fallback = { ...jarConfig, ...FISHBOWL_SKIN, hitbox: { shape: 'sphere' } };
+    if (protectedJarArtwork(fallback)) fallback = { ...jarConfig, style: 'mason', customJarImage: '', frontOverlayImage: '', hitbox: { shape: 'mason' } };
     if (!saveJarConfig(fallback)) return res.status(500).json({ success: false, error: 'Không thể chuyển về mẫu hũ mặc định' });
     jarConfig = fallback;
-    io.emit('jar_config_updated', jarConfig);
+    io.to(SHARED_JAR_ROOM).emit('jar_config_updated', jarConfig);
   }
 
-  tmpls = tmpls.filter(t => t.id !== id);
-  if (!saveJarTemplates(tmpls)) return res.status(500).json({ success: false, error: 'Không ghi được thư viện mẫu hũ' });
+  const remaining = tmpls.filter(t => t.id !== id);
+  if (!saveJarTemplates(remaining)) return res.status(500).json({ success: false, error: 'Không ghi được thư viện mẫu hũ' });
+  if (jarAccess.has(id)) {
+    try { writeJarAccess(id, null); } catch (error) {
+      saveJarTemplates(tmpls);
+      return res.status(500).json({ success: false, error: 'Không xóa được quyền truy cập hũ.' });
+    }
+    io.in(privateJarRoom(id)).disconnectSockets();
+    privateJarSessions.delete(id);
+  }
   const referenced = new Set([
     jarConfig.customJarImage,
     jarConfig.frontOverlayImage,
-    ...tmpls.flatMap(template => [template.imageUrl, getJarTemplateFront(template)])
+    ...remaining.flatMap(template => [template.imageUrl, getJarTemplateFront(template)]),
+    ...[...jarAccess.values()].flatMap(({ config }) => [config.customJarImage, config.frontOverlayImage])
   ]);
   for (const url of new Set([target.imageUrl, target.frontImageUrl])) {
     if (!url?.startsWith('/uploads/templates/') || referenced.has(url)) continue;
@@ -2354,12 +2781,16 @@ app.delete('/api/jar/template/:id', (req, res) => {
 // 4. Kích hoạt mẫu hũ lên OBS
 app.post('/api/jar/apply-template/:id', (req, res) => {
   const { id } = req.params;
-  const target = id === CHRISTMAS_TREE_TEMPLATE.id ? CHRISTMAS_TREE_TEMPLATE : loadJarTemplates().find(t => t.id === id);
+  const target = studioJarTemplate(id);
   if (!target) {
     return res.status(404).json({ success: false, error: 'Không tìm thấy mẫu hũ' });
   }
 
-  if (!saveAndPublishJarConfig(jarConfigForTemplate(target))) {
+  const config = jarConfigForTemplate(target);
+  if (jarAccess.has(id) || protectedJarArtwork(config)) {
+    return res.status(403).json({ success: false, error: 'Hũ này có mã riêng. Hãy mở khóa và lấy link OBS của hũ.' });
+  }
+  if (!saveAndPublishJarConfig(config)) {
     return res.status(500).json({ success: false, error: 'Không áp dụng được mẫu hũ' });
   }
 
@@ -2380,7 +2811,7 @@ app.post('/api/jar/upload-jar-skin', decorUpload.single('jarSkin'), (req, res) =
     };
     if (!saveJarConfig(nextConfig)) return res.status(500).json({ success: false, error: 'Không lưu được mẫu hũ' });
     jarConfig = nextConfig;
-    io.emit('jar_config_updated', jarConfig);
+    io.to(SHARED_JAR_ROOM).emit('jar_config_updated', jarConfig);
   }
   addLog('info', `Đã tải ảnh mẫu hũ: ${req.file.originalname}`);
   res.json({ success: true, fileUrl, fileName: req.file.originalname });
